@@ -3,6 +3,11 @@
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
   "assets": { "directory": "./public", "binding": "ASSETS" },
+  "routes": [
+    { "pattern": "guardiasfarmacia.com", "custom_domain": true },
+    { "pattern": "www.guardiasfarmacia.com", "custom_domain": true }
+  ],
+  "workers_dev": true,
   "kv_namespaces": [{ "binding": "CONFIG", "id": "15a5529933614abfbe5473670b553dab" }]
   // Secreto necesario: ADMIN_PASSWORD (contraseña del panel /admin)
 }
