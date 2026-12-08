@@ -1,7 +1,7 @@
 {
   "name": "Farmacias de guardia · Onil",
   "short_name": "Guardias",
-  "start_url": "/",
+  "start_url": "/?pantalla=1",
   "scope": "/",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

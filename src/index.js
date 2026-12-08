@@ -108,7 +108,7 @@ export default {
       try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch {}
       const id = /^[a-z0-9]{6,32}$/.test(b.id) ? b.id : null;
       if (!id) return json({ ok: false }, 400);
-      const dato = { ts: Date.now(), version: txt(b.version, 40), pantalla: txt(b.pantalla, 40), ua: txt(req.headers.get("user-agent"), 200) };
+      const dato = { ts: Date.now(), version: txt(b.version, 40), pantalla: txt(b.pantalla, 40), tactil: !!b.tactil, app: !!b.app, ua: txt(req.headers.get("user-agent"), 200) };
       await env.CONFIG.put("latido:" + id, JSON.stringify(dato), { expirationTtl: 60 * 60 * 24 * 14 });
       return json({ ok: true });
     }
@@ -122,6 +122,14 @@ export default {
       }
       pantallas.sort((a, b) => b.ts - a.ts);
       return json({ ok: true, version: await versionActual(env, req), ahora: Date.now(), pantallas, hayAnterior: !!(await env.CONFIG.get("config:anterior")) });
+    }
+    // Olvidar una pantalla (o todas) del estado
+    if (url.pathname === "/api/latido" && req.method === "DELETE") {
+      if (!(await autorizado(req, env))) return json({ ok: false, error: "No autorizado" }, 401);
+      const id = url.searchParams.get("id");
+      const lista = await env.CONFIG.list({ prefix: "latido:" });
+      for (const k of lista.keys) if (!id || k.name === "latido:" + id) await env.CONFIG.delete(k.name);
+      return json({ ok: true });
     }
     if (url.pathname === "/api/deshacer" && req.method === "POST") {
       if (!(await autorizado(req, env))) {

@@ -147,7 +147,7 @@ const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
 /* Cambiar al publicar una versión nueva: el panel avisa si la tablet tiene otra */
-const VERSION = "2026-12-08d";
+const VERSION = "2026-12-08e";
 /* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
 const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
 let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
@@ -293,9 +293,16 @@ const cargarTiempo=()=>fetch("/api/tiempo").then(r=>r.ok?r.json():null).then(w=>
   e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icono(+w.code,!!w.dia)]}</svg><span></span>`;e.lastChild.textContent=Math.round(w.temp)+"°";e.hidden=false}).catch(()=>{});
 cargarTiempo();setInterval(cargarTiempo,15*60000);
 /* Latido: la pantalla grande avisa al panel de que sigue encendida y con qué versión */
-let DISP="";try{DISP=localStorage.getItem("disp")||"";if(!DISP){DISP=Math.random().toString(36).slice(2,12);localStorage.setItem("disp",DISP)}}catch(e){DISP=""}
-const latido=()=>{if(!DISP||innerWidth<900||SIM)return;fetch("/api/latido",{method:"POST",headers:{"content-type":"application/json"},
-  body:JSON.stringify({id:DISP,version:VERSION,pantalla:screen.width+"x"+screen.height})}).catch(()=>{})};
+/* Solo la tablet de la farmacia avisa al panel. Se marca sola al abrirse como app instalada
+   (start_url lleva ?pantalla=1) o abriendo una vez la web con ?pantalla=1. Con ?pantalla=0 se desmarca. */
+let DISP="";
+try{const q=new URLSearchParams(location.search).get("pantalla");
+  if(q==="1"&&!localStorage.getItem("disp"))localStorage.setItem("disp",Math.random().toString(36).slice(2,12).padEnd(8,"0"));
+  if(q==="0")localStorage.removeItem("disp");
+  DISP=localStorage.getItem("disp")||"";
+  if(q!==null)history.replaceState(null,"",location.pathname+location.hash)}catch(e){DISP=""}
+const latido=()=>{if(!DISP||SIM)return;fetch("/api/latido",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({id:DISP,version:VERSION,pantalla:screen.width+"x"+screen.height,tactil:navigator.maxTouchPoints>1,app:matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches||!!navigator.standalone})}).catch(()=>{})};
 latido();setInterval(latido,5*60000);
 
 /* Pantalla siempre encendida (Wake Lock), se vuelve a pedir si el sistema lo suelta */

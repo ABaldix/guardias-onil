@@ -81,7 +81,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))}
   <section>
     <h2>Estado de la tablet</h2>
     <div id="estado"><p class="help">Cargando…</p></div>
-    <p class="help" style="margin-top:10px">Si ves "Sin señal", la tablet está apagada, sin wifi o con la página cerrada.</p>
+    <p class="help" style="margin-top:10px">Solo aparece la tablet de la farmacia: se apunta sola al abrir la app instalada, o abriendo una vez la web con <b>?pantalla=1</b> al final de la dirección. Si ves "Sin señal", está apagada, sin wifi o con la página cerrada.</p>
   </section>
 
   <section>
@@ -239,7 +239,7 @@ $("guardar").onclick=async()=>{
 };
 
 function hace(ms){const m=Math.round(ms/60000);if(m<1)return"hace menos de un minuto";if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<48)return`hace ${h} h`;return`hace ${Math.round(h/24)} días`}
-function equipo(ua){return /iPad/.test(ua)?"iPad":/Android/.test(ua)?(/Mobile/.test(ua)?"Móvil Android":"Tablet Android"):/Windows/.test(ua)?"Ordenador Windows":/Mac OS X/.test(ua)?(/Mobile/.test(ua)?"iPhone":"Mac"):/CrOS/.test(ua)?"Chromebook":/Linux/.test(ua)?"Linux":"Pantalla"}
+function equipo(ua,tactil){return /iPad/.test(ua)||(/Macintosh/.test(ua)&&tactil)?"iPad":/Android/.test(ua)?(/Mobile/.test(ua)?"Móvil Android":"Tablet Android"):/Windows/.test(ua)?"Ordenador Windows":/Mac OS X/.test(ua)?(/Mobile/.test(ua)?"iPhone":"Mac"):/CrOS/.test(ua)?"Chromebook":/Linux/.test(ua)?"Linux":"Pantalla"}
 async function cargarEstado(){
   const box=$("estado");
   try{const e=await api("/api/estado");box.replaceChildren();
@@ -247,9 +247,13 @@ async function cargarEstado(){
     if(!e.pantallas.length){box.append(el("p",{className:"help",textContent:"Ninguna pantalla se ha conectado todavía. La tablet aparecerá aquí cuando abra la página nueva."}));return}
     for(const p of e.pantallas){const d=e.ahora-p.ts,est=d<12*60000?"on":d<60*60000?"mid":"off";
       const txt=est==="on"?"Conectada "+hace(d):est==="mid"?"Último aviso "+hace(d):"Sin señal desde "+new Date(p.ts).toLocaleString("es-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-      const info=el("div",{},el("b",{textContent:`${equipo(p.ua)} · ${p.pantalla||""}`}),el("small",{textContent:txt}));
+      const info=el("div",{style:"flex:1"},el("b",{textContent:`${equipo(p.ua,p.tactil)}${p.app?" (app)":""} · ${p.pantalla||""}`}),el("small",{textContent:txt}));
       if(e.version&&p.version&&p.version!==e.version)info.append(el("small",{className:"warn",textContent:"Tiene una versión antigua: recárgala una vez cuando puedas"}));
-      box.append(el("div",{className:"disp"},el("span",{className:"dot "+est}),info));}
+      const x=el("button",{type:"button",className:"del",textContent:"Olvidar"});x.setAttribute("aria-label","Olvidar esta pantalla");
+      x.onclick=async()=>{try{await api("/api/latido?id="+encodeURIComponent(p.id),{method:"DELETE"});cargarEstado()}catch(err){$("msg").textContent=err.message}};
+      box.append(el("div",{className:"disp"},el("span",{className:"dot "+est}),info,x));}
+    if(e.pantallas.length>1){const all=el("button",{type:"button",className:"del",textContent:"Olvidar todas",style:"margin-top:8px"});
+      all.onclick=async()=>{try{await api("/api/latido",{method:"DELETE"});cargarEstado()}catch(err){$("msg").textContent=err.message}};box.append(all)}
   }catch(err){box.replaceChildren(el("p",{className:"help err",textContent:"No se pudo cargar el estado: "+err.message}))}
 }
 $("deshacer").onclick=async()=>{
