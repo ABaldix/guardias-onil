@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guardias Onil</title>
+<meta name="claude:search" content="Pantalla a pantalla completa para el escaparate de una farmacia que muestra qué farmacias están de guardia hoy y los próximos días. Indica en grande si la farmacia propia está de guardia o, si no, cuál es la de guardia, con dirección y teléfono. Estilo rótulo de cruz verde de farmacia, pensado para una televisión o monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: rótulo público, claro a 5 metros de distancia, sereno y oficial.
+   IDEA: la cruz verde luminosa de farmacia y el cartel de guardias del escaparate.
+   PICTURE: gran panel de estado con la cruz encendida (de guardia) o apagada (no).
+   COLOUR and TYPE: verde farmacia #00a651 dominante, noche #0b1a13, acento blanco; Barlow Condensed + Barlow.
+   LAYOUT: cabecera con fecha y hora; estado propio a la izquierda, guardias de hoy a la derecha; franja de próximos días abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#f3f7f4,#08140e);--panel:light-dark(#ffffff,#10241a);--ink:light-dark(#0b1a13,#eef6f1);--mute:light-dark(#4b6356,#9db8a9);--g:#00a651;--gd:#007a3c;--line:light-dark(#d5e3da,#1f3a2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 clamp(16px,1.35vw,26px)/1.35 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+header{display:flex;align-items:center;gap:1em;padding:.7em 2.2vw;background:var(--g);color:#fff;flex-wrap:wrap}
+header h1{font-size:clamp(28px,3vw,60px);flex:1}
+.clock{text-align:right;font-family:"Barlow Condensed",sans-serif;font-weight:600}
+.clock b{display:block;font-size:clamp(30px,3.2vw,64px);line-height:1}
+.cross{width:1.6em;height:1.6em;flex:none}
+main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2vw;padding:2vw 2.2vw 1vw}
+.status{border-radius:18px;padding:2.2vw;display:flex;flex-direction:column;justify-content:center;gap:1.2vw;position:relative;overflow:hidden}
+.status.on{background:var(--g);color:#fff}
+.status.off{background:var(--panel);border:2px solid var(--line)}
+.status .cross{width:clamp(90px,11vw,220px);height:auto;aspect-ratio:1}
+.status.on .cross{animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{filter:drop-shadow(0 0 28px rgba(255,255,255,.75))}}
+@media(prefers-reduced-motion:reduce){.status.on .cross{animation:none}}
+.status h2{font-size:clamp(40px,4.6vw,96px)}
+.status p{margin:0;font-size:1.15em}
+.status .name{font-weight:600;opacity:.9}
+.list h3{font-size:clamp(24px,2.2vw,44px);margin-bottom:.5em}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:1em 1.2em;margin-bottom:.8em;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.2em 1em;align-items:center}
+.card.mine{border-color:var(--g);box-shadow:0 0 0 3px var(--g) inset}
+.card .cross{width:2.4em;height:2.4em;grid-row:span 2}
+.card strong{font-family:"Barlow Condensed",sans-serif;font-size:1.6em;line-height:1.1}
+.card .addr{color:var(--mute)}
+.card .tel{grid-row:span 2;text-align:right;font-family:"Barlow Condensed",sans-serif;font-size:1.5em;white-space:nowrap}
+.card .tel small{display:block;font-size:.6em;color:var(--mute);font-family:Barlow,sans-serif}
+.tag{display:inline-block;background:var(--g);color:#fff;border-radius:6px;padding:0 .4em;font-size:.7em;vertical-align:middle;margin-left:.4em;font-family:Barlow,sans-serif;font-weight:600}
+.week{padding:0 2.2vw 1.2vw}
+.week h3{font-size:clamp(20px,1.7vw,34px);margin-bottom:.4em}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6vw}
+.day{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:.6em .7em;font-size:.85em}
+.day.mine{border-color:var(--g);background:light-dark(#e4f6ec,#0f3322)}
+.day b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.3em;text-transform:capitalize}
+.day span{display:block;line-height:1.25;margin-top:.2em}
+.day span.me{color:var(--gd);font-weight:600}
+:root[data-theme=dark] .day span.me{color:#6be3a0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day span.me{color:#6be3a0}}
+footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-top:1px solid var(--line)}
+.sample{background:#ffd84a;color:#2a2200;padding:.1em .6em;border-radius:6px;font-weight:600}
+.prev{display:flex;align-items:center;gap:.5em}.prev input{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.2em .5em;min-height:36px}
+.demo{background:#ffd84a;color:#2a2200;text-align:center;font-weight:600;padding:.3em}
+.fs{font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.card .cross{display:none}.card .tel{grid-row:auto;text-align:left}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><symbol id="cx" viewBox="0 0 100 100"><path d="M35 5h30v30h30v30H65v30H35V65H5V35h30z" fill="currentColor"/></symbol></defs></svg>
+<div class="demo" id="demo" hidden></div>
+<header>
+  <svg class="cross" style="color:#fff"><use href="#cx"/></svg>
+  <h1>Farmacias de guardia · Onil</h1>
+  <div class="clock"><b id="hora">--:--</b><span id="fecha"></span></div>
+</header>
+<main>
+  <section id="estado" class="status off" aria-live="polite"></section>
+  <section class="list"><h3 id="tituloHoy">De guardia hoy</h3><div id="hoy"></div></section>
+</main>
+<section class="week"><h3>Próximos días</h3><div class="days" id="semana"></div></section>
+<footer>
+  <span>Turnos oficiales del Colegio de Farmacéuticos de Alicante (2026 y 2027). Onil<span id="zona"></span></span>
+  <span id="nota"></span>
+  <label class="prev">Probar otra fecha <input type="date" id="prueba" min="2026-01-01" max="2027-12-31"></label>
+  <button class="fs" id="hoyBtn" type="button" hidden>Volver a hoy</button>
+  <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
+</footer>
+<script>
+{
+/* ===== CONFIGURACIÓN =====
+   Datos oficiales: Colegio Oficial de Farmacéuticos de Alicante,
+   https://www.cofalicante.com/ficheros/farmaciasguardia/guardias2026.xlsx y guardias2027.xlsx
+   (zona 44 Onil en 2026; zona 69 Onil + Castalla en 2027). Turno de 9:00 a 9:00.
+   Nombres comerciales y teléfonos: Google Maps (diciembre 2026). */
+const MI_FARMACIA = "a";
+const CAMBIO_TURNO = "09:00";
+const LOCALIDAD = "Onil";
+const FARMACIAS = {
+  a:{nombre:"Farmacia Mónica Vicent", dir:"C/ Alcoy, 1", pueblo:"Onil", tel:"965 56 50 97"},
+  b:{nombre:"Farmàcia de Dalt", dir:"Av. Constitución, 17-21", pueblo:"Onil", tel:"965 56 40 59"},
+  c:{nombre:"Farmacia La Paz", dir:"Avda. de la Paz, 36", pueblo:"Onil", tel:"965 56 40 94"},
+  d:{nombre:"Farmacia Francisca Miralles", dir:"Av. de Onil, 58-60", pueblo:"Castalla", tel:"966 28 42 48"},
+  e:{nombre:"Farmacia Sant Roc", dir:"Av. de la Constitución, 71", pueblo:"Castalla", tel:"965 56 02 48"},
+  f:{nombre:"Farmacia Eva Alonso", dir:"Travesía Cuatro Caminos, 12", pueblo:"Castalla", tel:"965 56 00 57"},
+  g:{nombre:"Farmacia Carrillo", dir:"C/ Convento, 18", pueblo:"Castalla", tel:"965 56 07 39"}
+};
+/* Una letra por día, empezando el 1 de enero de cada año. */
+const CALENDARIO = {
+  2026:"bbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaa",
+  2027:"ebdfcgebdacgebdafgebdafcebdafcgbdafcgedafcgebafcgebdfcgebdacgebdafgebdafcebdafcgbdafcgedafcgebafcgebdfcgebdacgebdafgebdafcebdafcgbdafcgedafcgebafcgebdfcgebcacgebdafgebdafcebdafdgbdafcgedafcgebafcgebdfcgebdacgebdafgebdafcebdffcgbdffcgedafcgebafcgebdfcgebdacgebdafgebdafcebdafcgbdafcgedafcgebafcgebdfcgebdacgebdafgebdafcebdafcgbdafcgedafcgebafcgebdfcgebdacgebdaagebda"
+};
+/* ========================= */
+
+const pad=n=>String(n).padStart(2,"0");
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+/* Nº de farmacia del colegio → letra de arriba */
+const NUM={"110394":"a","110027":"b","100797":"c","100809":"d","110707":"e","120061":"f","120319":"g"};
+let EXTRA=null; /* turnos.json, si existe en el servidor, manda sobre lo de arriba */
+const turnos=d=>{if(EXTRA&&EXTRA[key(d)])return EXTRA[key(d)];const c=CALENDARIO[d.getFullYear()];if(!c)return[];
+  const i=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);return c[i]?[c[i]]:[]};
+const cruz=c=>`<svg class="cross" style="color:${c}"><use href="#cx"/></svg>`;
+const fmtLargo=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"});
+const fmtCorto=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"});
+const [ch,cm]=CAMBIO_TURNO.split(":").map(Number);
+const finTurno=`${pad(ch)}:${pad(cm)}`;
+
+function diaGuardia(now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return (now.getHours()*60+now.getMinutes()<ch*60+cm)?addDays(d,-1):d}
+
+let SIM=null;
+function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})$/.exec(location.hash);SIM=m?new Date(+m[1],m[2]-1,+m[3],12,0):null}
+function render(){
+  const now=SIM||new Date();
+  const demo=document.getElementById("demo");demo.hidden=!SIM;
+  document.getElementById("hoyBtn").hidden=!SIM;
+  if(SIM)demo.textContent="Vista de prueba: así se verá el "+fmtLargo.format(SIM)+" a mediodía";
+  document.getElementById("hora").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  document.getElementById("fecha").textContent=fmtLargo.format(now);
+  const dg=diaGuardia(now), hoy=turnos(dg), yo=FARMACIAS[MI_FARMACIA];
+  const estoy=hoy.includes(MI_FARMACIA);
+  const st=document.getElementById("estado");
+  st.className="status "+(estoy?"on":"off");
+  if(estoy){
+    st.innerHTML=`${cruz("#fff")}<h2>Hoy estamos de guardia</h2>
+      <p class="name">${esc(yo.nombre)}</p><p>${esc(yo.dir)}, ${esc(yo.pueblo)}. Servicio de guardia hasta mañana a las ${finTurno}.</p>`;
+  }else if(!hoy.length){
+    st.innerHTML=`${cruz("var(--line)")}<h2>Consulte la farmacia de guardia</h2><p>No hay turnos cargados para esta fecha. Información en cofalicante.com o en el 112.</p>`;
+  }else{
+    const otra=FARMACIAS[hoy[0]];
+    let prox="";for(let i=1;i<=60;i++){if(turnos(addDays(dg,i)).includes(MI_FARMACIA)){prox=fmtLargo.format(addDays(dg,i));break}}
+    st.innerHTML=`${cruz("var(--line)")}<h2>Hoy no estamos de guardia</h2>
+      <p>La farmacia de guardia es <b>${esc(otra.nombre)}</b>, ${esc(otra.dir)} (${esc(otra.pueblo)})${otra.tel?". Tel. "+esc(otra.tel):""}</p>
+      ${prox?`<p class="name">Nuestra próxima guardia: ${esc(prox)}</p>`:""}`;
+  }
+  document.getElementById("tituloHoy").textContent=`De guardia hoy`;
+  document.getElementById("hoy").innerHTML=hoy.map(id=>{const f=FARMACIAS[id];if(!f)return"";
+    return `<div class="card${id===MI_FARMACIA?" mine":""}">${cruz("var(--g)")}
+      <strong>${esc(f.nombre)}${id===MI_FARMACIA?'<span class="tag">Esta farmacia</span>':""}</strong>
+      <div class="tel">${f.tel?esc(f.tel):"24 h"}<small>hasta mañana ${finTurno}</small></div>
+      <div class="addr">${esc(f.dir)} · ${esc(f.pueblo)}</div></div>`}).join("");
+  document.getElementById("semana").innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(dg,i+1),t=turnos(d);
+    return `<div class="day${t.includes(MI_FARMACIA)?" mine":""}"><b>${esc(fmtCorto.format(d))}</b>${t.map(id=>
+      `<span class="${id===MI_FARMACIA?"me":""}">${esc(FARMACIAS[id]?.nombre.replace(/^Farm[aà]cia /,"")||id)}</span>`).join("")}</div>`}).join("");
+  document.getElementById("nota").textContent=`Turno de ${finTurno} a ${finTurno} del día siguiente · Urgencias: 112`;
+  document.getElementById("zona").textContent=dg.getFullYear()>=2027?" y Castalla comparten turno desde 2027.":".";
+}
+leerHash();render();
+fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.dias)return;
+  for(const [n,f] of Object.entries(j.farmacias||{}))if(!NUM[n]){NUM[n]="n"+n;FARMACIAS["n"+n]={nombre:"Farmacia "+f.nombre,dir:f.dir,pueblo:f.pueblo,tel:""}}
+  EXTRA={};for(const [k,v] of Object.entries(j.dias))EXTRA[k]=v.map(n=>NUM[n]);render()}).catch(()=>{});
+setInterval(render,30000);
+const inp=document.getElementById("prueba");
+const ir=v=>{if(v){location.hash="dia-"+v}else{history.replaceState(null,"",location.pathname+location.search)}leerHash();render()};
+inp.addEventListener("change",()=>ir(inp.value));
+document.getElementById("hoyBtn").addEventListener("click",()=>{inp.value="";ir("")});
+addEventListener("hashchange",()=>{leerHash();render()});
+document.getElementById("fsBtn").addEventListener("click",()=>{
+  const el=document.documentElement;
+  try{(el.requestFullscreen?el.requestFullscreen():Promise.reject()).catch(()=>{})}catch(e){}
+});
+}
+</script>
+</body>
+</html>
