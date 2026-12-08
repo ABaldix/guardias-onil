@@ -54,7 +54,7 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2
 .day span.me{color:var(--gd);font-weight:600}
 :root[data-theme=dark] .day span.me{color:#6be3a0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day span.me{color:#6be3a0}}
-footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-top:1px solid var(--line)}
+footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 .sample{background:#ffd84a;color:#2a2200;padding:.1em .6em;border-radius:6px;font-weight:600}
 .demo{position:fixed;top:0;left:0;right:0;z-index:5;opacity:.92;background:#ffd84a;color:#2a2200;text-align:center;font-weight:600;padding:.3em}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:.5em;border-radius:999px;padding:.25em .9em;font-weight:600;font-size:1.05em}
@@ -75,13 +75,13 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 :root.noche{color-scheme:dark}:root.noche body{filter:brightness(.72)}:root.noche .status.on{background:#007a3c}
 @media(max-width:700px){.stwrap{grid-template-columns:minmax(0,1fr)}}
 .fs.oculto{opacity:0;pointer-events:none}
-.fs{transition:opacity .4s;font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
+.fs{transition:opacity .4s;font:inherit;background:var(--panel);border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.card .cross{display:none}.card .tel{grid-row:auto;text-align:left}}
 
 /* Pantalla (tablet/TV): alturas fijas para que nada se mueva aunque cambie el texto o el idioma */
 @media(min-width:900px){
-  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;height:100vh;height:100dvh;overflow:hidden}
+  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;overflow:hidden}
   header{flex-wrap:nowrap}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .clock{min-width:14em;white-space:nowrap}
   main{min-height:0}
@@ -98,7 +98,6 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
   .e112{white-space:nowrap}
   .day{height:4.6em;overflow:hidden}
   .day span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  footer{flex-wrap:nowrap;white-space:nowrap}footer>span{overflow:hidden;text-overflow:ellipsis}
 }
 </style>
 </head>
@@ -117,8 +116,6 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 <div class="banda"><div class="e112"><b>112</b><span id="e112">Urgencias sanitarias</span></div><div class="aviso" id="aviso" hidden></div></div>
 <section class="week"><h3 id="tituloSemana">Próximos días</h3><div class="days" id="semana"></div></section>
 <footer>
-  <span id="fuente"></span>
-  <span id="nota"></span>
   <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
 </footer>
 <script src="qrcode.js"></script>
@@ -239,8 +236,6 @@ function render(){
   document.getElementById("semana").innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(dg,i+1),tt=turnos(d);
     return `<div class="day${tt.includes(MI_FARMACIA)?" mine":""}"><b>${esc(fC.format(d))}</b>${tt.map(id=>
       `<span class="${id===MI_FARMACIA?"me":""}">${esc(FARMACIAS[id]?.nombre.replace(/^Farm[aà]cia /,"")||id)}</span>`).join("")}</div>`}).join("");
-  document.getElementById("nota").textContent=t.nota(finTurno);
-  document.getElementById("fuente").textContent=t.fuente(dg.getFullYear());
   const hoyK=key(now), av=AVISOS.filter(a=>(!a.desde||a.desde<=hoyK)&&(!a.hasta||a.hasta>=hoyK)&&(a[LANG]||a.es));
   document.getElementById("e112").textContent=t.urg;
   const box=document.getElementById("aviso");box.hidden=!av.length;
