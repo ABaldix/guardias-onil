@@ -94,6 +94,7 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
   <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
 </footer>
 <script src="qrcode.js"></script>
+<script src="base.js"></script>
 <script>
 {
 /* ===== CONFIGURACIÓN =====
@@ -103,27 +104,13 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
    Nombres comerciales, teléfonos y horario: Google Maps (diciembre 2026). */
 const MI_FARMACIA = "a";
 const CAMBIO_TURNO = "09:00";
-/* Horario normal de la farmacia. 0 = domingo, 1 = lunes ... 6 = sábado */
-const HORARIO = {1:[["09:00","14:00"],["17:00","20:00"]],2:[["09:00","14:00"],["17:00","20:00"]],3:[["09:00","14:00"],["17:00","20:00"]],
-  4:[["09:00","14:00"],["17:00","20:00"]],5:[["09:00","14:00"],["17:00","20:00"]],6:[["09:00","13:30"]],0:[]};
-/* Días que la farmacia cierra aunque sea laborable (festivos). Formato "AAAA-MM-DD". */
-const FESTIVOS = ["2026-12-08","2026-12-25",
-  /* 2027, del calendario de guardias Castalla-Onil */
-  "2027-01-01","2027-01-06","2027-03-19","2027-03-26","2027-03-29","2027-05-01",
-  "2027-10-09","2027-10-12","2027-11-01","2027-12-06","2027-12-08","2027-12-25"];
 /* Modo noche: pantalla más oscura entre estas horas */
 const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
-const FARMACIAS = {
-  a:{nombre:"Farmacia Mónica Vicent", dir:"C/ Alcoy, 1", pueblo:"Onil", tel:"965 56 50 97"},
-  b:{nombre:"Farmàcia de Dalt", dir:"Av. Constitución, 17-21", pueblo:"Onil", tel:"965 56 40 59"},
-  c:{nombre:"Farmacia La Paz", dir:"Avda. de la Paz, 36", pueblo:"Onil", tel:"965 56 40 94"},
-  d:{nombre:"Farmacia Francisca Miralles", dir:"Av. de Onil, 58-60", pueblo:"Castalla", tel:"966 28 42 48"},
-  e:{nombre:"Farmacia Sant Roc", dir:"Av. de la Constitución, 71", pueblo:"Castalla", tel:"965 56 02 48"},
-  f:{nombre:"Farmacia Eva Alonso", dir:"Travesía Cuatro Caminos, 12", pueblo:"Castalla", tel:"965 56 00 57"},
-  g:{nombre:"Farmacia Carrillo", dir:"C/ Convento, 18", pueblo:"Castalla", tel:"965 56 07 39"}
-};
+/* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
+const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
+let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
 /* Una letra por día, empezando el 1 de enero de cada año. */
 const CALENDARIO = {
   2026:"bbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaaaaacccccccbbbbbbbaaaa",
@@ -135,7 +122,7 @@ const T={
  es:{titulo:"Farmacias de guardia · Onil",hoyG:"De guardia hoy",semana:"Próximos días",si:"Hoy estamos de guardia",no:"Hoy no estamos de guardia",
   sin:"Consulte la farmacia de guardia",sinTxt:"No hay turnos cargados para esta fecha. Información en cofalicante.com o en el 112.",
   servicio:h=>`Servicio de guardia hasta mañana a las ${h}.`,es:"La farmacia de guardia es",prox:"Nuestra próxima guardia:",
-  esta:"Esta farmacia",hasta:h=>`hasta mañana ${h}`,qr:"Escanee para ir",tel:"Tel.",
+  esta:"Esta farmacia",hasta:h=>`hasta mañana ${h}`,qr:"Escanee para ir",tel:"Tel.",movil:"Móvil",
   abierta:h=>`Abierta ahora · hasta las ${h}`,guardia:h=>`Servicio de guardia hasta las ${h}`,
   cerrada:(d,h)=>`Cerrada · abre ${d} a las ${h}`,hoy:"hoy",manana:"mañana",el:d=>`el ${d}`,
   nota:h=>`Turno de ${h} a ${h} del día siguiente · Urgencias: 112`,
@@ -144,7 +131,7 @@ const T={
  va:{titulo:"Farmàcies de guàrdia · Onil",hoyG:"De guàrdia hui",semana:"Pròxims dies",si:"Hui estem de guàrdia",no:"Hui no estem de guàrdia",
   sin:"Consulte la farmàcia de guàrdia",sinTxt:"No hi ha torns carregats per a esta data. Informació a cofalicante.com o al 112.",
   servicio:h=>`Servei de guàrdia fins demà a les ${h}.`,es:"La farmàcia de guàrdia és",prox:"La nostra pròxima guàrdia:",
-  esta:"Esta farmàcia",hasta:h=>`fins demà ${h}`,qr:"Escanegeu per a anar-hi",tel:"Tel.",
+  esta:"Esta farmàcia",hasta:h=>`fins demà ${h}`,qr:"Escanegeu per a anar-hi",tel:"Tel.",movil:"Mòbil",
   abierta:h=>`Oberta ara · fins a les ${h}`,guardia:h=>`Servei de guàrdia fins a les ${h}`,
   cerrada:(d,h)=>`Tancada · obri ${d} a les ${h}`,hoy:"hui",manana:"demà",el:d=>`el ${d}`,
   nota:h=>`Torn de ${h} a ${h} de l'endemà · Urgències: 112`,
@@ -158,10 +145,10 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const min=h=>{const [a,b]=h.split(":").map(Number);return a*60+b};
 const hm=m=>`${Math.floor(m/60)}:${pad(m%60)}`;
 /* Nº de farmacia del colegio → letra de arriba */
-const NUM={"110394":"a","110027":"b","100797":"c","100809":"d","110707":"e","120061":"f","120319":"g"};
+const NUM=Object.assign({},BASE.NUM);
 let EXTRA=null; /* turnos.json, si existe en el servidor, manda sobre lo de arriba */
 let AVISOS=[];   /* avisos.json */
-const turnos=d=>{if(EXTRA&&EXTRA[key(d)])return EXTRA[key(d)];const c=CALENDARIO[d.getFullYear()];if(!c)return[];
+const turnos=d=>{const cm=CAMBIOS[key(d)];if(cm&&NUM[cm])return[NUM[cm]];if(EXTRA&&EXTRA[key(d)])return EXTRA[key(d)];const c=CALENDARIO[d.getFullYear()];if(!c)return[];
   const i=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);return c[i]?[c[i]]:[]};
 const cruz=c=>`<svg class="cross" style="color:${c}"><use href="#cx"/></svg>`;
 const finTurno=CAMBIO_TURNO, cambio=min(CAMBIO_TURNO);
@@ -210,7 +197,7 @@ function render(){
     const otra=FARMACIAS[hoy[0]];
     let prox="";for(let i=1;i<=60;i++){if(turnos(addDays(dg,i)).includes(MI_FARMACIA)){prox=fL.format(addDays(dg,i));break}}
     st.innerHTML=`${pill}<div class="stwrap"><div>${cruz("var(--line)")}<h2>${esc(t.no)}</h2>
-      <p>${esc(t.es)} <b>${esc(otra.nombre)}</b>, ${esc(otra.dir)} (${esc(otra.pueblo)})${otra.tel?". "+t.tel+" "+esc(otra.tel):""}</p>
+      <p>${esc(t.es)} <b>${esc(otra.nombre)}</b>, ${esc(otra.dir)} (${esc(otra.pueblo)})${otra.tel?". "+t.tel+" "+esc(otra.tel):""}${MOSTRAR_MOVIL&&otra.movil?" · "+t.movil+" "+esc(otra.movil):""}</p>
       ${prox?`<p class="name">${esc(t.prox)} ${esc(prox)}</p>`:""}</div>
       <div class="qr">${qrSvg(mapsUrl(otra))}<small>${esc(t.qr)}</small></div></div>`;
   }
@@ -219,7 +206,7 @@ function render(){
   document.getElementById("hoy").innerHTML=hoy.map(id=>{const f=FARMACIAS[id];if(!f)return"";
     return `<div class="card${id===MI_FARMACIA?" mine":""}">${cruz("var(--g)")}
       <strong>${esc(f.nombre)}${id===MI_FARMACIA?`<span class="tag">${esc(t.esta)}</span>`:""}</strong>
-      <div class="tel">${f.tel?esc(f.tel):"24 h"}<small>${esc(t.hasta(finTurno))}</small></div>
+      <div class="tel">${f.tel?esc(f.tel):"24 h"}${MOSTRAR_MOVIL&&f.movil?`<small>${esc(t.movil)} ${esc(f.movil)}</small>`:""}<small>${esc(t.hasta(finTurno))}</small></div>
       <div class="addr">${esc(f.dir)} · ${esc(f.pueblo)}</div></div>`}).join("");
   document.getElementById("semana").innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(dg,i+1),tt=turnos(d);
     return `<div class="day${tt.includes(MI_FARMACIA)?" mine":""}"><b>${esc(fC.format(d))}</b>${tt.map(id=>
@@ -236,8 +223,19 @@ leerHash();render();
 fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.dias)return;
   for(const [n,f] of Object.entries(j.farmacias||{}))if(!NUM[n]){NUM[n]="n"+n;FARMACIAS["n"+n]={nombre:"Farmacia "+f.nombre,dir:f.dir,pueblo:f.pueblo,tel:""}}
   EXTRA={};for(const [k,v] of Object.entries(j.dias))EXTRA[k]=v.map(n=>NUM[n]);render()}).catch(()=>{});
-const cargarAvisos=()=>fetch("avisos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)){AVISOS=j;render()}}).catch(()=>{});
-cargarAvisos();setInterval(cargarAvisos,15*60000);
+/* Configuración del panel /admin (si existe) y, si no, avisos.json */
+let avisosPanel=false;
+const cargarAvisos=()=>avisosPanel?0:fetch("avisos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)&&!avisosPanel){AVISOS=j;render()}}).catch(()=>{});
+const cargarConfig=()=>fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(c=>{if(!c||typeof c!=="object")return;
+  if(c.horario)HORARIO=c.horario;
+  if(Array.isArray(c.festivos))FESTIVOS=c.festivos;
+  if(Array.isArray(c.avisos)){AVISOS=c.avisos;avisosPanel=true}
+  CAMBIOS=c.cambios&&typeof c.cambios==="object"?c.cambios:{};
+  MOSTRAR_MOVIL=!!c.mostrarMovil;
+  for(const [n,l] of Object.entries(NUM)){const f=FARMACIAS[l],tl=c.telefonos&&c.telefonos[n];if(!f)continue;
+    f.tel=tl&&tl.fijo?tl.fijo:(BASE.FARMACIAS[l]||{}).tel||"";f.movil=tl&&tl.movil?tl.movil:""}
+  render()}).catch(()=>{});
+cargarConfig().then(cargarAvisos);setInterval(cargarConfig,5*60000);setInterval(cargarAvisos,15*60000);
 setInterval(render,30000);
 setInterval(cambiarIdioma,CAMBIO_IDIOMA*1000);
 addEventListener("hashchange",()=>{leerHash();render()});

@@ -1,5 +1,8 @@
 {
   "name": "guardias-onil",
+  "main": "src/index.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "CONFIG", "id": "15a5529933614abfbe5473670b553dab" }]
+  // Secreto necesario: ADMIN_PASSWORD (contraseña del panel /admin)
 }

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin guardias</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--g:#00a651;--gd:#007a3c;--ink:#0b1a13;--mute:#4b6356;--line:#d5e3da;--bg:#f3f7f4}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{background:var(--g);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font:700 28px/1.1 "Barlow Condensed",sans-serif;margin:0;flex:1}
+header a{color:#fff}
+main{max-width:920px;margin:0 auto;padding:20px 16px 120px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0 0 4px}
+.help{color:var(--mute);margin:0 0 12px;font-size:15px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+input,select{font:inherit;font-size:16px;border:1px solid #b9cbbf;border-radius:8px;padding:8px 10px;min-height:44px;background:#fff;color:var(--ink)}
+input[type=text]{flex:1 1 220px}
+input:focus,select:focus,button:focus{outline:3px solid #9be3b8;outline-offset:1px}
+button{font:inherit;font-weight:600;border:0;border-radius:8px;padding:8px 14px;min-height:44px;cursor:pointer;background:#e4f1e9;color:var(--gd)}
+button.del{background:#fbe7e5;color:#a3271b}
+button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
+.day{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tramos{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tramo{display:flex;gap:4px;align-items:center}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
+#msg{font-weight:600}
+.ok{color:var(--gd)}.err{color:#a3271b}
+#login{max-width:420px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
+#login input{width:100%;margin:10px 0}
+.lbl{font-size:13px;color:var(--mute)}
+.tel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.tel input{width:100%}
+@media(max-width:600px){.tel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tel b{grid-column:1/-1}.day{grid-template-columns:minmax(0,1fr)}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>Panel de la pantalla de guardias</h1><a href="/" target="_blank" rel="noopener">Ver pantalla</a> <button id="salir" type="button" hidden>Salir</button></header>
+
+<form id="login">
+  <h2>Entrar</h2>
+  <p class="help">Escribe la contraseña del panel.</p>
+  <input type="password" id="pw" autocomplete="current-password" aria-label="Contraseña">
+  <button class="main" type="submit">Entrar</button>
+  <p id="loginMsg" class="err"></p>
+</form>
+
+<main id="panel" hidden>
+  <section>
+    <h2>Avisos</h2>
+    <p class="help">Se muestran en una franja de la pantalla, uno tras otro. Las fechas son opcionales: si las pones, el aviso solo sale esos días.</p>
+    <div id="avisos"></div>
+    <button type="button" id="addAviso">Añadir aviso</button>
+  </section>
+
+  <section>
+    <h2>Cambios de guardia</h2>
+    <p class="help">Si un día la guardia la hace otra farmacia distinta a la del calendario oficial, indícalo aquí. Tiene prioridad sobre el calendario.</p>
+    <div id="cambios"></div>
+    <button type="button" id="addCambio">Añadir cambio</button>
+  </section>
+
+  <section>
+    <h2>Festivos</h2>
+    <p class="help">Días en que la farmacia cierra aunque sea laborable. La pantalla pondrá "Cerrada".</p>
+    <div id="festivos"></div>
+    <div class="row"><input type="date" id="nuevoFestivo" aria-label="Nuevo festivo"><button type="button" id="addFestivo">Añadir festivo</button></div>
+  </section>
+
+  <section>
+    <h2>Horario de apertura</h2>
+    <p class="help">Horario normal de la farmacia. Deja un día sin tramos si está cerrada.</p>
+    <div id="horario"></div>
+  </section>
+
+  <section>
+    <h2>Teléfonos</h2>
+    <p class="help">Fijo y móvil de cada farmacia. El móvil solo se muestra si activas la casilla.</p>
+    <label class="row"><input type="checkbox" id="mostrarMovil" style="min-height:auto;width:22px;height:22px"> Mostrar los móviles en la pantalla</label>
+    <div id="telefonos"></div>
+  </section>
+</main>
+
+<div class="bar" id="bar" hidden><span id="msg"></span><button class="main" type="button" id="guardar">Guardar cambios</button></div>
+
+<script src="../base.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const DIAS=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],ORDEN=[1,2,3,4,5,6,0];
+const NUMS=Object.entries(BASE.NUM).map(([n,l])=>({n,...BASE.FARMACIAS[l]}));
+let PW="",C=null,sucio=false;
+try{PW=sessionStorage.getItem("pw")||""}catch(e){}
+
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);Object.assign(e,props);for(const k of kids)e.append(k);return e};
+const marcar=()=>{sucio=true;$("msg").textContent="Hay cambios sin guardar";$("msg").className=""};
+
+async function api(path,opt={}){
+  const r=await fetch(path,{...opt,headers:{"content-type":"application/json",authorization:"Bearer "+PW,...(opt.headers||{})}});
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Error "+r.status));return j;
+}
+
+async function entrar(){
+  try{await api("/api/login",{method:"POST"});try{sessionStorage.setItem("pw",PW)}catch(e){}
+    const c=await api("/api/config");
+    C={avisos:c.avisos||[],cambios:c.cambios||{},festivos:c.festivos||[...BASE.FESTIVOS],
+       horario:c.horario||JSON.parse(JSON.stringify(BASE.HORARIO)),telefonos:c.telefonos||{},mostrarMovil:!!c.mostrarMovil};
+    for(const f of NUMS)C.telefonos[f.n]=C.telefonos[f.n]||{fijo:f.tel||"",movil:""};
+    $("login").hidden=true;$("panel").hidden=false;$("bar").hidden=false;$("salir").hidden=false;pintar();
+    $("msg").textContent=c.actualizado?"Última vez guardado: "+new Date(c.actualizado).toLocaleString("es-ES"):"Aún no se ha guardado nada";
+  }catch(e){$("loginMsg").textContent=e.message;PW="";try{sessionStorage.removeItem("pw")}catch(_){}}
+}
+
+function pintar(){
+  // Avisos
+  const av=$("avisos");av.replaceChildren();
+  C.avisos.forEach((a,i)=>{
+    const es=el("input",{type:"text",value:a.es||"",placeholder:"Texto en castellano"});es.oninput=()=>{a.es=es.value;marcar()};
+    const va=el("input",{type:"text",value:a.va||"",placeholder:"Text en valencià"});va.oninput=()=>{a.va=va.value;marcar()};
+    const d=el("input",{type:"date",value:a.desde||"",title:"Desde"});d.onchange=()=>{a.desde=d.value||undefined;marcar()};
+    const h=el("input",{type:"date",value:a.hasta||"",title:"Hasta"});h.onchange=()=>{a.hasta=h.value||undefined;marcar()};
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{C.avisos.splice(i,1);marcar();pintar()};
+    av.append(el("div",{className:"row"},es,va,el("span",{className:"lbl",textContent:"Desde"}),d,el("span",{className:"lbl",textContent:"hasta"}),h,b));
+  });
+  if(!C.avisos.length)av.append(el("p",{className:"help",textContent:"No hay avisos."}));
+  // Cambios
+  const cb=$("cambios");cb.replaceChildren();
+  Object.keys(C.cambios).sort().forEach(f=>{
+    const d=el("input",{type:"date",value:f});
+    const s=el("select");for(const x of NUMS)s.append(el("option",{value:x.n,textContent:`${x.nombre} (${x.pueblo})`,selected:x.n===C.cambios[f]}));
+    d.onchange=()=>{const v=C.cambios[f];delete C.cambios[f];if(d.value)C.cambios[d.value]=v;marcar();pintar()};
+    s.onchange=()=>{C.cambios[f]=s.value;marcar()};
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{delete C.cambios[f];marcar();pintar()};
+    cb.append(el("div",{className:"row"},d,s,b));
+  });
+  if(!Object.keys(C.cambios).length)cb.append(el("p",{className:"help",textContent:"No hay cambios: se usa el calendario oficial."}));
+  // Festivos
+  const fe=$("festivos");fe.replaceChildren();
+  const hoy=new Date();const hoyK=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
+  C.festivos.slice().sort().forEach(f=>{
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{C.festivos=C.festivos.filter(x=>x!==f);marcar();pintar()};
+    const txt=new Date(f+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    fe.append(el("div",{className:"row",style:f<hoyK?"opacity:.55":""},el("span",{textContent:txt,style:"flex:1"}),b));
+  });
+  // Horario
+  const ho=$("horario");ho.replaceChildren();
+  for(const d of ORDEN){
+    const tr=C.horario[d]=C.horario[d]||[];const box=el("div",{className:"tramos"});
+    tr.forEach((t,i)=>{
+      const a=el("input",{type:"time",value:t[0]}),b=el("input",{type:"time",value:t[1]});
+      a.onchange=()=>{t[0]=a.value;marcar()};b.onchange=()=>{t[1]=b.value;marcar()};
+      const x=el("button",{type:"button",className:"del",textContent:"×",title:"Quitar tramo"});x.onclick=()=>{tr.splice(i,1);marcar();pintar()};
+      box.append(el("span",{className:"tramo"},a,"–",b,x));
+    });
+    if(!tr.length)box.append(el("span",{className:"lbl",textContent:"Cerrado"}));
+    const add=el("button",{type:"button",textContent:"+ tramo"});add.onclick=()=>{tr.push(["09:00","14:00"]);marcar();pintar()};
+    box.append(add);
+    ho.append(el("div",{className:"day"},el("b",{textContent:DIAS[d]}),box));
+  }
+  // Teléfonos
+  $("mostrarMovil").checked=C.mostrarMovil;
+  const te=$("telefonos");te.replaceChildren();
+  for(const f of NUMS){const t=C.telefonos[f.n];
+    const a=el("input",{type:"tel",value:t.fijo||"",placeholder:"Fijo"});a.oninput=()=>{t.fijo=a.value;marcar()};
+    const m=el("input",{type:"tel",value:t.movil||"",placeholder:"Móvil"});m.oninput=()=>{t.movil=m.value;marcar()};
+    te.append(el("div",{className:"tel"},el("b",{textContent:`${f.nombre} · ${f.pueblo}`}),a,m));
+  }
+}
+
+$("login").addEventListener("submit",e=>{e.preventDefault();PW=$("pw").value;$("loginMsg").textContent="Comprobando…";entrar()});
+$("salir").onclick=()=>{try{sessionStorage.removeItem("pw")}catch(e){}location.reload()};
+$("addAviso").onclick=()=>{C.avisos.push({es:"",va:""});marcar();pintar()};
+$("addCambio").onclick=()=>{const d=new Date();const k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  if(!C.cambios[k])C.cambios[k]=NUMS[0].n;marcar();pintar()};
+$("addFestivo").onclick=()=>{const v=$("nuevoFestivo").value;if(v&&!C.festivos.includes(v)){C.festivos.push(v);marcar();pintar()}$("nuevoFestivo").value=""};
+$("mostrarMovil").onchange=e=>{C.mostrarMovil=e.target.checked;marcar()};
+$("guardar").onclick=async()=>{
+  $("msg").textContent="Guardando…";$("msg").className="";
+  try{const r=await api("/api/config",{method:"PUT",body:JSON.stringify(C)});sucio=false;
+    $("msg").textContent="Guardado. La pantalla lo mostrará en unos minutos.";$("msg").className="ok";}
+  catch(e){$("msg").textContent="No se pudo guardar: "+e.message;$("msg").className="err"}
+};
+addEventListener("beforeunload",e=>{if(sucio){e.preventDefault();e.returnValue=""}});
+if(PW)entrar();
+}
+</script>
+</body>
+</html>
