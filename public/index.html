@@ -56,7 +56,6 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day span.me{color:#6be3a0}}
 footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-top:1px solid var(--line)}
 .sample{background:#ffd84a;color:#2a2200;padding:.1em .6em;border-radius:6px;font-weight:600}
-.prev{display:flex;align-items:center;gap:.5em}.prev input{font:inherit;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.2em .5em;min-height:36px}
 .demo{background:#ffd84a;color:#2a2200;text-align:center;font-weight:600;padding:.3em}
 .fs{font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
@@ -79,8 +78,6 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 <footer>
   <span>Turnos oficiales del Colegio de Farmacéuticos de Alicante (2026 y 2027). Onil<span id="zona"></span></span>
   <span id="nota"></span>
-  <label class="prev">Probar otra fecha <input type="date" id="prueba" min="2026-01-01" max="2027-12-31"></label>
-  <button class="fs" id="hoyBtn" type="button" hidden>Volver a hoy</button>
   <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
 </footer>
 <script>
@@ -132,7 +129,6 @@ function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})$/.exec(location.hash)
 function render(){
   const now=SIM||new Date();
   const demo=document.getElementById("demo");demo.hidden=!SIM;
-  document.getElementById("hoyBtn").hidden=!SIM;
   if(SIM)demo.textContent="Vista de prueba: así se verá el "+fmtLargo.format(SIM)+" a mediodía";
   document.getElementById("hora").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
   document.getElementById("fecha").textContent=fmtLargo.format(now);
@@ -169,15 +165,16 @@ fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(
   for(const [n,f] of Object.entries(j.farmacias||{}))if(!NUM[n]){NUM[n]="n"+n;FARMACIAS["n"+n]={nombre:"Farmacia "+f.nombre,dir:f.dir,pueblo:f.pueblo,tel:""}}
   EXTRA={};for(const [k,v] of Object.entries(j.dias))EXTRA[k]=v.map(n=>NUM[n]);render()}).catch(()=>{});
 setInterval(render,30000);
-const inp=document.getElementById("prueba");
-const ir=v=>{if(v){location.hash="dia-"+v}else{history.replaceState(null,"",location.pathname+location.search)}leerHash();render()};
-inp.addEventListener("change",()=>ir(inp.value));
-document.getElementById("hoyBtn").addEventListener("click",()=>{inp.value="";ir("")});
 addEventListener("hashchange",()=>{leerHash();render()});
-document.getElementById("fsBtn").addEventListener("click",()=>{
+const fsBtn=document.getElementById("fsBtn");
+const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
+const fsTxt=()=>{fsBtn.textContent=fsEl()?"Salir de pantalla completa":"Pantalla completa"};
+fsBtn.addEventListener("click",()=>{
   const el=document.documentElement;
-  try{(el.requestFullscreen?el.requestFullscreen():Promise.reject()).catch(()=>{})}catch(e){}
+  try{const p=fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document)
+    :(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}
 });
+document.addEventListener("fullscreenchange",fsTxt);document.addEventListener("webkitfullscreenchange",fsTxt);
 }
 </script>
 </body>
