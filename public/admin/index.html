@@ -74,14 +74,8 @@ header{padding-top:max(14px,env(safe-area-inset-top))}
 
 <main id="panel" hidden>
   <section>
-    <h2>Pantalla de la farmacia</h2>
-    <p class="help">Los cambios que guardes aquí llegan a la tablet en un minuto como mucho. Si la pantalla se ve rara o desactualizada, recárgala desde aquí sin tocar la tablet.</p>
-    <button type="button" class="add" id="recargar">Recargar la pantalla de la tablet</button>
-  </section>
-
-  <section>
     <h2>Avisos</h2>
-    <p class="help">Se muestran en una franja de la pantalla, uno tras otro. Las fechas son opcionales: si las pones, el aviso solo sale esos días.</p>
+    <p class="help">Se muestran en una franja de la pantalla, uno tras otro. Las fechas son opcionales: si las pones, el aviso solo sale esos días. El aviso de urgencias 112 sale siempre y no se puede quitar.</p>
     <div id="avisos"></div>
     <button type="button" class="add" id="addAviso">+ Añadir aviso</button>
   </section>
@@ -215,13 +209,6 @@ $("guardar").onclick=async()=>{
   try{const r=await api("/api/config",{method:"PUT",body:JSON.stringify(C)});sucio=false;
     $("msg").textContent="Guardado. La pantalla lo mostrará en menos de un minuto.";$("msg").className="ok";}
   catch(e){$("msg").textContent="No se pudo guardar: "+e.message;$("msg").className="err"}
-};
-$("recargar").onclick=async()=>{
-  if(sucio){$("msg").textContent="Guarda primero los cambios";$("msg").className="err";return}
-  $("msg").textContent="Enviando…";$("msg").className="";
-  try{await api("/api/config",{method:"PUT",body:JSON.stringify({...C,recargar:Date.now()})});
-    $("msg").textContent="Hecho. La tablet se recargará en menos de un minuto.";$("msg").className="ok"}
-  catch(e){$("msg").textContent="No se pudo: "+e.message;$("msg").className="err"}
 };
 addEventListener("beforeunload",e=>{if(sucio){e.preventDefault();e.returnValue=""}});
 if(PW)entrar();

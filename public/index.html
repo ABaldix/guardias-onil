@@ -63,8 +63,13 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 .stwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center}
 .qr{background:#fff;border-radius:14px;padding:.6vw;text-align:center;color:#0b1a13;width:clamp(150px,15vw,300px)}
 .qr svg{display:block;width:100%;height:auto}.qr small{display:block;font-weight:600;font-size:.8em;line-height:1.2;margin-top:.3em}
-.aviso{margin:0 2.2vw 1vw;background:light-dark(#0b1a13,#eef6f1);color:light-dark(#fff,#0b1a13);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
-.aviso[hidden]{display:none}.aviso svg{width:1.2em;height:1.2em;flex:none;color:var(--g)}
+.aviso{background:light-dark(#0b1a13,#eef6f1);color:light-dark(#fff,#0b1a13);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
+.aviso svg{width:1.2em;height:1.2em;flex:none;color:var(--g)}
+.banda{display:flex;gap:1vw;margin:0 2.2vw 1vw;align-items:stretch}
+.banda .aviso{margin:0;flex:1}.banda .aviso[hidden]{display:none}
+.e112{background:#c8102e;color:#fff;border-radius:12px;padding:.5em 1.2em;display:flex;align-items:center;gap:.6em;font-weight:600;font-size:1.25em;flex:none}
+.e112 b{font:700 1.6em/1 "Barlow Condensed",sans-serif}
+.banda:has(.aviso[hidden]) .e112{flex:1}
 .fade{animation:fade .6s ease}@keyframes fade{from{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 :root.noche{color-scheme:dark}:root.noche body{filter:brightness(.72)}:root.noche .status.on{background:#007a3c}
@@ -87,7 +92,7 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
   <section id="estado" class="status off" aria-live="polite"></section>
   <section class="list"><h3 id="tituloHoy">De guardia hoy</h3><div id="hoy"></div></section>
 </main>
-<div class="aviso" id="aviso" hidden></div>
+<div class="banda"><div class="e112"><b>112</b><span id="e112">Urgencias sanitarias</span></div><div class="aviso" id="aviso" hidden></div></div>
 <section class="week"><h3 id="tituloSemana">Próximos días</h3><div class="days" id="semana"></div></section>
 <footer>
   <span id="fuente"></span>
@@ -123,7 +128,7 @@ const T={
  es:{titulo:"Farmacias de guardia · Onil",hoyG:"De guardia hoy",semana:"Próximos días",si:"Hoy estamos de guardia",no:"Hoy no estamos de guardia",
   sin:"Consulte la farmacia de guardia",sinTxt:"No hay turnos cargados para esta fecha. Información en cofalicante.com o en el 112.",
   servicio:h=>`Servicio de guardia hasta mañana a las ${h}.`,es:"La farmacia de guardia es",prox:"Nuestra próxima guardia:",
-  esta:"Esta farmacia",hasta:h=>`hasta mañana ${h}`,qr:"Escanee para ir",tel:"Tel.",movil:"Móvil",
+  esta:"Esta farmacia",urg:"Urgencias sanitarias",hasta:h=>`hasta mañana ${h}`,qr:"Escanee para ir",tel:"Tel.",movil:"Móvil",
   abierta:h=>`Abierta ahora · hasta las ${h}`,guardia:h=>`Servicio de guardia hasta las ${h}`,
   cerrada:(d,h)=>`Cerrada · abre ${d} a las ${h}`,hoy:"hoy",manana:"mañana",el:d=>`el ${d}`,
   nota:h=>`Turno de ${h} a ${h} del día siguiente · Urgencias: 112`,
@@ -132,7 +137,7 @@ const T={
  va:{titulo:"Farmàcies de guàrdia · Onil",hoyG:"De guàrdia hui",semana:"Pròxims dies",si:"Hui estem de guàrdia",no:"Hui no estem de guàrdia",
   sin:"Consulte la farmàcia de guàrdia",sinTxt:"No hi ha torns carregats per a esta data. Informació a cofalicante.com o al 112.",
   servicio:h=>`Servei de guàrdia fins demà a les ${h}.`,es:"La farmàcia de guàrdia és",prox:"La nostra pròxima guàrdia:",
-  esta:"Esta farmàcia",hasta:h=>`fins demà ${h}`,qr:"Escanegeu per a anar-hi",tel:"Tel.",movil:"Mòbil",
+  esta:"Esta farmàcia",urg:"Urgències sanitàries",hasta:h=>`fins demà ${h}`,qr:"Escanegeu per a anar-hi",tel:"Tel.",movil:"Mòbil",
   abierta:h=>`Oberta ara · fins a les ${h}`,guardia:h=>`Servei de guàrdia fins a les ${h}`,
   cerrada:(d,h)=>`Tancada · obri ${d} a les ${h}`,hoy:"hui",manana:"demà",el:d=>`el ${d}`,
   nota:h=>`Torn de ${h} a ${h} de l'endemà · Urgències: 112`,
@@ -215,15 +220,17 @@ function render(){
   document.getElementById("nota").textContent=t.nota(finTurno);
   document.getElementById("fuente").textContent=t.fuente(dg.getFullYear());
   const hoyK=key(now), av=AVISOS.filter(a=>(!a.desde||a.desde<=hoyK)&&(!a.hasta||a.hasta>=hoyK)&&(a[LANG]||a.es));
+  document.getElementById("e112").textContent=t.urg;
   const box=document.getElementById("aviso");box.hidden=!av.length;
   if(av.length){const a=av[Math.floor(tick/2)%av.length];box.innerHTML=`<svg><use href="#cx"/></svg><span></span>`;box.lastChild.textContent=a[LANG]||a.es}
 }
 function cambiarIdioma(){tick++;LANG=tick%2?"va":"es";render();
-  for(const id of ["estado","hoy","aviso","semana","titulo"]){const e=document.getElementById(id);e.classList.remove("fade");void e.offsetWidth;e.classList.add("fade")}}
+  for(const id of ["estado","hoy","aviso","e112","semana","titulo"]){const e=document.getElementById(id);e.classList.remove("fade");void e.offsetWidth;e.classList.add("fade")}}
 leerHash();render();
-fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.dias)return;
+const cargarTurnos=()=>fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.dias)return;
   for(const [n,f] of Object.entries(j.farmacias||{}))if(!NUM[n]){NUM[n]="n"+n;FARMACIAS["n"+n]={nombre:"Farmacia "+f.nombre,dir:f.dir,pueblo:f.pueblo,tel:""}}
   EXTRA={};for(const [k,v] of Object.entries(j.dias))EXTRA[k]=v.map(n=>NUM[n]);render()}).catch(()=>{});
+cargarTurnos();setInterval(cargarTurnos,6*3600000); /* los datos se refrescan solos, sin recargar la página */
 /* Configuración del panel /admin (si existe) y, si no, avisos.json */
 let avisosPanel=false;
 const cargarAvisos=()=>avisosPanel?0:fetch("avisos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)&&!avisosPanel){AVISOS=j;render()}}).catch(()=>{});
@@ -233,7 +240,6 @@ const cargarConfig=()=>fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.js
   if(Array.isArray(c.avisos)){AVISOS=c.avisos;avisosPanel=true}
   CAMBIOS=c.cambios&&typeof c.cambios==="object"?c.cambios:{};
   MOSTRAR_MOVIL=!!c.mostrarMovil;
-  if(c.recargar){if(window.__rec&&window.__rec!==c.recargar){location.reload();return}window.__rec=c.recargar}
   for(const [n,l] of Object.entries(NUM)){const f=FARMACIAS[l],tl=c.telefonos&&c.telefonos[n];if(!f)continue;
     f.tel=tl&&tl.fijo?tl.fijo:(BASE.FARMACIAS[l]||{}).tel||"";f.movil=tl&&tl.movil?tl.movil:""}
   render()}).catch(()=>{});
@@ -253,8 +259,6 @@ fsBtn.addEventListener("click",()=>{
 let fsT;const fsVer=()=>{fsBtn.classList.remove("oculto");clearTimeout(fsT);fsT=setTimeout(()=>fsBtn.classList.add("oculto"),6000)};
 fsVer();document.addEventListener("pointerdown",fsVer);
 document.addEventListener("fullscreenchange",fsTxt);document.addEventListener("webkitfullscreenchange",fsTxt);
-/* Recarga la página una vez al día (de madrugada) para coger cambios nuevos */
-setTimeout(()=>location.reload(),(()=>{const n=new Date(),r=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,4,0);return r-n})());
 }
 </script>
 </body>
