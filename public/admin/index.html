@@ -32,6 +32,8 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
 #msg{font-weight:600}
 .ok{color:var(--gd)}.err{color:#a3271b}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.opts button{background:#fff;border:2px solid var(--line);color:var(--ink)}.opts button[aria-checked=true]{border-color:var(--g);background:#e4f6ec;color:var(--gd)}
+@media(max-width:600px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .disp{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.disp:first-child{border-top:0}
 .dot{width:14px;height:14px;border-radius:50%;flex:none}.dot.on{background:var(--g)}.dot.mid{background:#e0a100}.dot.off{background:#c8102e}
 .disp div{display:grid}.disp small{color:var(--mute)}.warn{color:#8a5a00;font-weight:600}
@@ -86,6 +88,12 @@ header{padding-top:max(14px,env(safe-area-inset-top))}
     <h2>Deshacer</h2>
     <p class="help">Recupera lo que había antes del último guardado. Si lo pulsas otra vez, vuelve a lo de ahora.</p>
     <button type="button" class="add" id="deshacer">Deshacer el último guardado</button>
+  </section>
+
+  <section>
+    <h2>Tamaño de letra</h2>
+    <p class="help">Si desde la calle se lee pequeño, súbelo. Se aplica en la tablet en menos de un minuto.</p>
+    <div class="opts" id="escala" role="radiogroup" aria-label="Tamaño de letra"></div>
   </section>
 
   <section>
@@ -146,7 +154,7 @@ async function entrar(){
   try{await api("/api/login",{method:"POST"});try{sessionStorage.setItem("pw",PW)}catch(e){}
     const c=await api("/api/config");
     C={avisos:c.avisos||[],cambios:c.cambios||{},festivos:c.festivos||[...BASE.FESTIVOS],
-       horario:c.horario||JSON.parse(JSON.stringify(BASE.HORARIO)),telefonos:c.telefonos||{},mostrarMovil:!!c.mostrarMovil};
+       horario:c.horario||JSON.parse(JSON.stringify(BASE.HORARIO)),telefonos:c.telefonos||{},mostrarMovil:!!c.mostrarMovil,escala:c.escala||1};
     for(const f of NUMS)C.telefonos[f.n]=C.telefonos[f.n]||{fijo:f.tel||"",movil:""};
     $("login").hidden=true;$("panel").hidden=false;$("bar").hidden=false;$("salir").hidden=false;pintar();cargarEstado();
     $("msg").textContent=c.actualizado?"Última vez guardado: "+new Date(c.actualizado).toLocaleString("es-ES"):"Aún no se ha guardado nada";
@@ -202,6 +210,10 @@ function pintar(){
     box.append(add);
     ho.append(el("div",{className:"day"},el("b",{textContent:DIAS[d]}),box));
   }
+  // Tamaño de letra
+  const ES=[[0.9,"Pequeña"],[1,"Normal"],[1.15,"Grande"],[1.3,"Muy grande"]],eb=$("escala");eb.replaceChildren();
+  for(const [v,n] of ES){const b=el("button",{type:"button",textContent:n});b.setAttribute("role","radio");b.setAttribute("aria-checked",String(C.escala===v));
+    b.onclick=()=>{C.escala=v;marcar();pintar()};eb.append(b)}
   // Teléfonos
   $("mostrarMovil").checked=C.mostrarMovil;
   const te=$("telefonos");te.replaceChildren();

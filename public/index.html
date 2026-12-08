@@ -23,14 +23,14 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 clamp(16px,1.35vw,26px)/1.35 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 calc(clamp(16px,1.35vw,26px) * var(--esc,1))/1.35 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
 header{display:flex;align-items:center;gap:1em;padding:.7em 2.2vw;background:var(--g);color:#fff;flex-wrap:wrap}
-header h1{font-size:clamp(28px,3vw,60px);flex:1}
-.tiempo{display:flex;align-items:center;gap:.3em;font:600 clamp(26px,2.8vw,56px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+header h1{font-size:calc(clamp(28px,3vw,60px) * var(--esc,1));flex:1}
+.tiempo{display:flex;align-items:center;gap:.3em;font:600 calc(clamp(26px,2.8vw,56px) * var(--esc,1))/1 "Barlow Condensed",sans-serif;white-space:nowrap}
 .tiempo svg{width:1.3em;height:1.3em}
 .clock{text-align:right;font-family:"Barlow Condensed",sans-serif;font-weight:600}
-.clock b{display:block;font-size:clamp(30px,3.2vw,64px);line-height:1}
+.clock b{display:block;font-size:calc(clamp(30px,3.2vw,64px) * var(--esc,1));line-height:1}
 .cross{width:1.6em;height:1.6em;flex:none}
 main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2vw;padding:2vw 2.2vw 1vw}
 .status{border-radius:18px;padding:2.2vw;display:flex;flex-direction:column;justify-content:center;gap:1.2vw;position:relative;overflow:hidden}
@@ -40,10 +40,10 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2
 .status.on .cross{animation:glow 2.4s ease-in-out infinite}
 @keyframes glow{50%{filter:drop-shadow(0 0 28px rgba(255,255,255,.75))}}
 @media(prefers-reduced-motion:reduce){.status.on .cross{animation:none}}
-.status h2{font-size:clamp(40px,4.6vw,96px)}
+.status h2{font-size:calc(clamp(40px,4.6vw,96px) * var(--esc,1))}
 .status p{margin:0;font-size:1.15em}
 .status .name{font-weight:600;opacity:.9}
-.list h3{font-size:clamp(24px,2.2vw,44px);margin-bottom:.5em}
+.list h3{font-size:calc(clamp(24px,2.2vw,44px) * var(--esc,1));margin-bottom:.5em}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:1em 1.2em;margin-bottom:.8em;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.2em 1em;align-items:center}
 .card.mine{border-color:var(--g);box-shadow:0 0 0 3px var(--g) inset}
 .card .cross{width:2.4em;height:2.4em;grid-row:span 2}
@@ -89,12 +89,13 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 
 /* Pantalla (tablet/TV): alturas fijas para que nada se mueva aunque cambie el texto o el idioma */
 @media(min-width:900px){
-  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;overflow:hidden}
+  html{overflow:hidden;background:var(--bg)}
+  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;overflow:hidden;transition:transform 2s ease}
   header{flex-wrap:nowrap}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .clock{min-width:14em;white-space:nowrap}
   main{min-height:0}
   .status{min-height:0;container-type:size;justify-content:flex-start}
-  .status h2{font-size:min(4.6vw,13cqh,96px)}
+  .status h2{font-size:min(calc(4.6vw * var(--esc,1)),13cqh,96px)}
   .status p{font-size:min(1.15em,5.2cqh)}
   .status .cross{width:min(11vw,22cqh)}
   .stwrap{min-height:0}
@@ -143,7 +144,7 @@ const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
 /* Cambiar al publicar una versión nueva: el panel avisa si la tablet tiene otra */
-const VERSION = "2026-12-08c";
+const VERSION = "2026-12-08d";
 /* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
 const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
 let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
@@ -268,6 +269,7 @@ const cargarConfig=()=>fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.js
   if(Array.isArray(c.avisos)){AVISOS=c.avisos;avisosPanel=true}
   CAMBIOS=c.cambios&&typeof c.cambios==="object"?c.cambios:{};
   MOSTRAR_MOVIL=!!c.mostrarMovil;
+  document.documentElement.style.setProperty("--esc",String(c.escala>=0.8&&c.escala<=1.5?c.escala:1));
   for(const [n,l] of Object.entries(NUM)){const f=FARMACIAS[l],tl=c.telefonos&&c.telefonos[n];if(!f)continue;
     f.tel=tl&&tl.fijo?tl.fijo:(BASE.FARMACIAS[l]||{}).tel||"";f.movil=tl&&tl.movil?tl.movil:""}
   render()}).catch(()=>{});
@@ -292,6 +294,17 @@ let DISP="";try{DISP=localStorage.getItem("disp")||"";if(!DISP){DISP=Math.random
 const latido=()=>{if(!DISP||innerWidth<900||SIM)return;fetch("/api/latido",{method:"POST",headers:{"content-type":"application/json"},
   body:JSON.stringify({id:DISP,version:VERSION,pantalla:screen.width+"x"+screen.height})}).catch(()=>{})};
 latido();setInterval(latido,5*60000);
+
+/* Pantalla siempre encendida (Wake Lock), se vuelve a pedir si el sistema lo suelta */
+let bloqueo=null;
+const mantenerEncendida=async()=>{try{if("wakeLock" in navigator&&document.visibilityState==="visible"&&!bloqueo){bloqueo=await navigator.wakeLock.request("screen");bloqueo.addEventListener("release",()=>{bloqueo=null})}}catch(e){bloqueo=null}};
+mantenerEncendida();document.addEventListener("visibilitychange",mantenerEncendida);document.addEventListener("pointerdown",mantenerEncendida);setInterval(mantenerEncendida,60000);
+/* Contra marcas en la pantalla: todo se mueve unos píxeles cada hora, en un ciclo de 9 posiciones */
+const DESPL=[[0,0],[3,0],[3,3],[0,3],[-3,3],[-3,0],[-3,-3],[0,-3],[3,-3]];
+const desplazar=()=>{if(innerWidth<900)return;const [x,y]=DESPL[new Date().getHours()%DESPL.length];document.body.style.transform=`translate(${x}px,${y}px)`};
+desplazar();setInterval(desplazar,60000);
+/* Funciona sin internet: guarda la página y los datos en el propio navegador */
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 cargarConfig().then(cargarAvisos);setInterval(cargarConfig,60000);setInterval(cargarAvisos,15*60000);
 setInterval(render,30000);
 setInterval(cambiarIdioma,CAMBIO_IDIOMA*1000);
