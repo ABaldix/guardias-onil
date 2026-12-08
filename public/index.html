@@ -21,6 +21,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:500 clamp(16px,1.35vw,2
 h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
 header{display:flex;align-items:center;gap:1em;padding:.7em 2.2vw;background:var(--g);color:#fff;flex-wrap:wrap}
 header h1{font-size:clamp(28px,3vw,60px);flex:1}
+.tiempo{display:flex;align-items:center;gap:.3em;font:600 clamp(26px,2.8vw,56px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.tiempo svg{width:1.3em;height:1.3em}
 .clock{text-align:right;font-family:"Barlow Condensed",sans-serif;font-weight:600}
 .clock b{display:block;font-size:clamp(30px,3.2vw,64px);line-height:1}
 .cross{width:1.6em;height:1.6em;flex:none}
@@ -107,6 +109,7 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 <header>
   <svg class="cross" style="color:#fff"><use href="#cx"/></svg>
   <h1 id="titulo">Farmacias de guardia · Onil</h1>
+  <div class="tiempo" id="tiempo" hidden></div>
   <div class="clock"><b id="hora">--:--</b><span id="fecha"></span></div>
 </header>
 <main>
@@ -133,6 +136,8 @@ const CAMBIO_TURNO = "09:00";
 const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
+/* Cambiar al publicar una versión nueva: el panel avisa si la tablet tiene otra */
+const VERSION = "2026-12-08c";
 /* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
 const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
 let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
@@ -260,6 +265,27 @@ const cargarConfig=()=>fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.js
   for(const [n,l] of Object.entries(NUM)){const f=FARMACIAS[l],tl=c.telefonos&&c.telefonos[n];if(!f)continue;
     f.tel=tl&&tl.fijo?tl.fijo:(BASE.FARMACIAS[l]||{}).tel||"";f.movil=tl&&tl.movil?tl.movil:""}
   render()}).catch(()=>{});
+
+/* El tiempo en Onil (vía /api/tiempo), sin recargar la página */
+const ICON={
+ sol:'<circle cx="12" cy="12" r="4.5" fill="#ffd84a"/><g stroke="#ffd84a" stroke-width="2" stroke-linecap="round"><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></g>',
+ luna:'<path d="M15.5 3.5a8.5 8.5 0 1 0 5 13.6A7 7 0 0 1 15.5 3.5z" fill="#fff"/>',
+ nube:'<path d="M7 18h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 18z" fill="#fff"/>',
+ solnube:'<circle cx="8.5" cy="8.5" r="3.6" fill="#ffd84a"/><path d="M8.5 20h9a3.6 3.6 0 0 0 .3-7.2 4.8 4.8 0 0 0-9.2 1A3.1 3.1 0 0 0 8.5 20z" fill="#fff"/>',
+ lluvia:'<path d="M7 14h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 14z" fill="#fff"/><g stroke="#bfe3ff" stroke-width="2" stroke-linecap="round"><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/></g>',
+ tormenta:'<path d="M7 13h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 13z" fill="#fff"/><path d="M12.5 14l-3 5h3l-1.5 4 4.5-6h-3l1.5-3z" fill="#ffd84a"/>',
+ niebla:'<g stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M4 9h16M6 13h12M4 17h16"/></g>',
+ nieve:'<path d="M7 13h10.5a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 13z" fill="#fff"/><g fill="#fff"><circle cx="8" cy="18" r="1.3"/><circle cx="12" cy="20" r="1.3"/><circle cx="16" cy="18" r="1.3"/></g>'};
+const icono=(c,dia)=>c===0?(dia?"sol":"luna"):c<=2?(dia?"solnube":"nube"):c===3?"nube":c<=48?"niebla":c<=67||(c>=80&&c<=82)?"lluvia":c<=77||c===85||c===86?"nieve":c>=95?"tormenta":"nube";
+const cargarTiempo=()=>fetch("/api/tiempo").then(r=>r.ok?r.json():null).then(w=>{const e=document.getElementById("tiempo");
+  if(!w||typeof w.temp!=="number"){e.hidden=true;return}
+  e.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icono(+w.code,!!w.dia)]}</svg><span></span>`;e.lastChild.textContent=Math.round(w.temp)+"°";e.hidden=false}).catch(()=>{});
+cargarTiempo();setInterval(cargarTiempo,15*60000);
+/* Latido: la pantalla grande avisa al panel de que sigue encendida y con qué versión */
+let DISP="";try{DISP=localStorage.getItem("disp")||"";if(!DISP){DISP=Math.random().toString(36).slice(2,12);localStorage.setItem("disp",DISP)}}catch(e){DISP=""}
+const latido=()=>{if(!DISP||innerWidth<900||SIM)return;fetch("/api/latido",{method:"POST",headers:{"content-type":"application/json"},
+  body:JSON.stringify({id:DISP,version:VERSION,pantalla:screen.width+"x"+screen.height})}).catch(()=>{})};
+latido();setInterval(latido,5*60000);
 cargarConfig().then(cargarAvisos);setInterval(cargarConfig,60000);setInterval(cargarAvisos,15*60000);
 setInterval(render,30000);
 setInterval(cambiarIdioma,CAMBIO_IDIOMA*1000);

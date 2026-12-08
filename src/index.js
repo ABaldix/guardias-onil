@@ -48,8 +48,34 @@ function limpiar(c) {
   return out;
 }
 
+// Versión de la pantalla publicada ahora mismo (la saca de public/index.html)
+async function versionActual(env, req) {
+  try {
+    const r = await env.ASSETS.fetch(new Request(new URL("/index.html", req.url)));
+    const m = /const VERSION\s*=\s*"([^"]+)"/.exec(await r.text());
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+// Tiempo actual en Onil (Open-Meteo, sin clave). Se guarda 15 minutos en caché.
+async function tiempo(ctx) {
+  const url = "https://api.open-meteo.com/v1/forecast?latitude=38.6289&longitude=-0.6736&current=temperature_2m,weather_code,is_day&timezone=Europe%2FMadrid";
+  const cache = caches.default, key = new Request(url);
+  let r = await cache.match(key);
+  if (!r) {
+    const o = await fetch(url);
+    if (!o.ok) return json({ ok: false }, 502);
+    const c = (await o.json()).current || {};
+    r = new Response(JSON.stringify({ temp: c.temperature_2m, code: c.weather_code, dia: c.is_day === 1 }), {
+      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=900" },
+    });
+    ctx.waitUntil(cache.put(key, r.clone()));
+  }
+  return r;
+}
+
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/api/config" && req.method === "GET") {
       return json((await env.CONFIG.get("config", "json")) || {});
@@ -72,6 +98,39 @@ export default {
       if (anterior) await env.CONFIG.put("config:anterior", anterior);
       await env.CONFIG.put("config", JSON.stringify(cfg));
       return json({ ok: true, config: cfg });
+    }
+    if (url.pathname === "/api/tiempo" && req.method === "GET") return tiempo(ctx);
+    // La tablet avisa de que sigue viva (solo pantallas grandes, ver index.html)
+    if (url.pathname === "/api/latido" && req.method === "POST") {
+      let b = {};
+      try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch {}
+      const id = /^[a-z0-9]{6,32}$/.test(b.id) ? b.id : null;
+      if (!id) return json({ ok: false }, 400);
+      const dato = { ts: Date.now(), version: txt(b.version, 40), pantalla: txt(b.pantalla, 40), ua: txt(req.headers.get("user-agent"), 200) };
+      await env.CONFIG.put("latido:" + id, JSON.stringify(dato), { expirationTtl: 60 * 60 * 24 * 14 });
+      return json({ ok: true });
+    }
+    if (url.pathname === "/api/estado" && req.method === "GET") {
+      if (!(await autorizado(req, env))) return json({ ok: false, error: "No autorizado" }, 401);
+      const lista = await env.CONFIG.list({ prefix: "latido:" });
+      const pantallas = [];
+      for (const k of lista.keys) {
+        const v = await env.CONFIG.get(k.name, "json");
+        if (v) pantallas.push({ id: k.name.slice(7), ...v });
+      }
+      pantallas.sort((a, b) => b.ts - a.ts);
+      return json({ ok: true, version: await versionActual(env, req), ahora: Date.now(), pantallas, hayAnterior: !!(await env.CONFIG.get("config:anterior")) });
+    }
+    if (url.pathname === "/api/deshacer" && req.method === "POST") {
+      if (!(await autorizado(req, env))) {
+        await new Promise((r) => setTimeout(r, 1500));
+        return json({ ok: false, error: "No autorizado" }, 401);
+      }
+      const [actual, anterior] = await Promise.all([env.CONFIG.get("config"), env.CONFIG.get("config:anterior")]);
+      if (!anterior) return json({ ok: false, error: "No hay nada que deshacer" }, 409);
+      await env.CONFIG.put("config", anterior);
+      if (actual) await env.CONFIG.put("config:anterior", actual);
+      return json({ ok: true, config: JSON.parse(anterior) });
     }
     if (url.pathname.startsWith("/api/")) return json({ ok: false, error: "No encontrado" }, 404);
     return env.ASSETS.fetch(req);

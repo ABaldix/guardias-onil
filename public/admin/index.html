@@ -32,6 +32,9 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}
 #msg{font-weight:600}
 .ok{color:var(--gd)}.err{color:#a3271b}
+.disp{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.disp:first-child{border-top:0}
+.dot{width:14px;height:14px;border-radius:50%;flex:none}.dot.on{background:var(--g)}.dot.mid{background:#e0a100}.dot.off{background:#c8102e}
+.disp div{display:grid}.disp small{color:var(--mute)}.warn{color:#8a5a00;font-weight:600}
 #login{max-width:420px;margin:12vh auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px}
 #login input{width:100%;margin:10px 0}
 .lbl{font-size:13px;color:var(--mute)}
@@ -73,6 +76,18 @@ header{padding-top:max(14px,env(safe-area-inset-top))}
 </form>
 
 <main id="panel" hidden>
+  <section>
+    <h2>Estado de la tablet</h2>
+    <div id="estado"><p class="help">Cargando…</p></div>
+    <p class="help" style="margin-top:10px">Si ves "Sin señal", la tablet está apagada, sin wifi o con la página cerrada.</p>
+  </section>
+
+  <section>
+    <h2>Deshacer</h2>
+    <p class="help">Recupera lo que había antes del último guardado. Si lo pulsas otra vez, vuelve a lo de ahora.</p>
+    <button type="button" class="add" id="deshacer">Deshacer el último guardado</button>
+  </section>
+
   <section>
     <h2>Avisos</h2>
     <p class="help">Se muestran en una franja de la pantalla, uno tras otro. Las fechas son opcionales: si las pones, el aviso solo sale esos días. El aviso de urgencias 112 sale siempre y no se puede quitar.</p>
@@ -133,7 +148,7 @@ async function entrar(){
     C={avisos:c.avisos||[],cambios:c.cambios||{},festivos:c.festivos||[...BASE.FESTIVOS],
        horario:c.horario||JSON.parse(JSON.stringify(BASE.HORARIO)),telefonos:c.telefonos||{},mostrarMovil:!!c.mostrarMovil};
     for(const f of NUMS)C.telefonos[f.n]=C.telefonos[f.n]||{fijo:f.tel||"",movil:""};
-    $("login").hidden=true;$("panel").hidden=false;$("bar").hidden=false;$("salir").hidden=false;pintar();
+    $("login").hidden=true;$("panel").hidden=false;$("bar").hidden=false;$("salir").hidden=false;pintar();cargarEstado();
     $("msg").textContent=c.actualizado?"Última vez guardado: "+new Date(c.actualizado).toLocaleString("es-ES"):"Aún no se ha guardado nada";
   }catch(e){$("loginMsg").textContent=e.message;PW="";try{sessionStorage.removeItem("pw")}catch(_){}}
 }
@@ -207,11 +222,34 @@ $("mostrarMovil").onchange=e=>{C.mostrarMovil=e.target.checked;marcar()};
 $("guardar").onclick=async()=>{
   $("msg").textContent="Guardando…";$("msg").className="";
   try{const r=await api("/api/config",{method:"PUT",body:JSON.stringify(C)});sucio=false;
-    $("msg").textContent="Guardado. La pantalla lo mostrará en menos de un minuto.";$("msg").className="ok";}
+    $("msg").textContent="Guardado. La pantalla lo mostrará en menos de un minuto.";$("msg").className="ok";cargarEstado();}
   catch(e){$("msg").textContent="No se pudo guardar: "+e.message;$("msg").className="err"}
+};
+
+function hace(ms){const m=Math.round(ms/60000);if(m<1)return"hace menos de un minuto";if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<48)return`hace ${h} h`;return`hace ${Math.round(h/24)} días`}
+function equipo(ua){return /iPad/.test(ua)?"iPad":/Android/.test(ua)?(/Mobile/.test(ua)?"Móvil Android":"Tablet Android"):/Windows/.test(ua)?"Ordenador Windows":/Mac OS X/.test(ua)?(/Mobile/.test(ua)?"iPhone":"Mac"):/CrOS/.test(ua)?"Chromebook":/Linux/.test(ua)?"Linux":"Pantalla"}
+async function cargarEstado(){
+  const box=$("estado");
+  try{const e=await api("/api/estado");box.replaceChildren();
+    $("deshacer").disabled=!e.hayAnterior;$("deshacer").style.opacity=e.hayAnterior?"":".5";
+    if(!e.pantallas.length){box.append(el("p",{className:"help",textContent:"Ninguna pantalla se ha conectado todavía. La tablet aparecerá aquí cuando abra la página nueva."}));return}
+    for(const p of e.pantallas){const d=e.ahora-p.ts,est=d<12*60000?"on":d<60*60000?"mid":"off";
+      const txt=est==="on"?"Conectada "+hace(d):est==="mid"?"Último aviso "+hace(d):"Sin señal desde "+new Date(p.ts).toLocaleString("es-ES",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+      const info=el("div",{},el("b",{textContent:`${equipo(p.ua)} · ${p.pantalla||""}`}),el("small",{textContent:txt}));
+      if(e.version&&p.version&&p.version!==e.version)info.append(el("small",{className:"warn",textContent:"Tiene una versión antigua: recárgala una vez cuando puedas"}));
+      box.append(el("div",{className:"disp"},el("span",{className:"dot "+est}),info));}
+  }catch(err){box.replaceChildren(el("p",{className:"help err",textContent:"No se pudo cargar el estado: "+err.message}))}
+}
+$("deshacer").onclick=async()=>{
+  if(sucio){$("msg").textContent="Tienes cambios sin guardar: guárdalos o recarga la página antes de deshacer";$("msg").className="err";return}
+  $("msg").textContent="Deshaciendo…";$("msg").className="";
+  try{await api("/api/deshacer",{method:"POST"});sucio=false;await entrar();
+    $("msg").textContent="Hecho: se ha recuperado lo anterior.";$("msg").className="ok"}
+  catch(e){$("msg").textContent="No se pudo deshacer: "+e.message;$("msg").className="err"}
 };
 addEventListener("beforeunload",e=>{if(sucio){e.preventDefault();e.returnValue=""}});
 if(PW)entrar();
+setInterval(()=>{if(!$("panel").hidden)cargarEstado()},60000);
 }
 </script>
 </body>
