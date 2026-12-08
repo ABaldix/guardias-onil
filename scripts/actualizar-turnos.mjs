@@ -5,7 +5,7 @@ import { inflateRawSync } from "node:zlib";
 import { writeFileSync } from "node:fs";
 
 const MI_NUM = process.argv[2] || "110394";
-const URL = (y) => `https://www.cofalicante.com/ficheros/farmaciasguardia/guardias${y}.xlsx`;
+const XLSX = (y) => `https://www.cofalicante.com/ficheros/farmaciasguardia/guardias${y}.xlsx`;
 
 function hojaXml(buf) {
   let e = buf.length - 22;
@@ -43,7 +43,7 @@ const titulo = (t) => t.toLowerCase().replace(/(^|[\s,.\/-])(\p{L})/gu, (a, b, c
 const year = new Date().getFullYear();
 const salida = { fuente: "Colegio Oficial de Farmacéuticos de Alicante", actualizado: new Date().toISOString(), farmacias: {}, dias: {} };
 for (const y of [year, year + 1]) {
-  const res = await fetch(URL(y));
+  const res = await fetch(XLSX(y));
   if (!res.ok) { console.log(`${y}: sin publicar (${res.status})`); continue; }
   const rs = filas(hojaXml(Buffer.from(await res.arrayBuffer())));
   // Columnas: A FECHA, B ZONA, D TURNO, E Nº FARMACIA, F NOMBRE, G DIRECCIÓN, H MUNICIPIO, I HORARIO
