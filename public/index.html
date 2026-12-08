@@ -78,6 +78,28 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 .fs{transition:opacity .4s;font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.card .cross{display:none}.card .tel{grid-row:auto;text-align:left}}
+
+/* Pantalla (tablet/TV): alturas fijas para que nada se mueva aunque cambie el texto o el idioma */
+@media(min-width:900px){
+  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;height:100vh;height:100dvh;overflow:hidden}
+  header{flex-wrap:nowrap}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .clock{min-width:14em;white-space:nowrap}
+  main{min-height:0}
+  .status{min-height:0;container-type:size;justify-content:flex-start}
+  .status h2{font-size:min(4.6vw,13cqh,96px)}
+  .status p{font-size:min(1.15em,5.2cqh)}
+  .status .cross{width:min(11vw,22cqh)}
+  .stwrap{min-height:0}
+  .qr{width:min(15vw,42cqh)}
+  .list{min-height:0;overflow:hidden}
+  .banda{height:3.4em}
+  .banda .aviso{overflow:hidden}
+  .banda .aviso span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+  .e112{white-space:nowrap}
+  .day{height:4.6em;overflow:hidden}
+  .day span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  footer{flex-wrap:nowrap;white-space:nowrap}footer>span{overflow:hidden;text-overflow:ellipsis}
+}
 </style>
 </head>
 <body>
