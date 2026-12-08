@@ -2,7 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00a651">
 <meta name="robots" content="noindex">
 <title>Admin guardias</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -37,6 +38,26 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
 .tel{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
 .tel input{width:100%}
 @media(max-width:600px){.tel{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tel b{grid-column:1/-1}.day{grid-template-columns:minmax(0,1fr)}}
+
+/* Móvil primero: todo a una columna, objetivos táctiles grandes */
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;display:grid;gap:8px;background:#fbfdfc}
+.card label{display:grid;gap:4px;font-size:14px;color:var(--mute);font-weight:500}
+.card input,.card select{width:100%}
+.fechas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.acc{display:flex;justify-content:flex-end}
+.add{width:100%;border:2px dashed #b9cbbf;background:transparent}
+.check{display:flex;gap:12px;align-items:center;min-height:44px;font-weight:600}
+.check input{width:24px;height:24px;min-height:auto}
+.fest{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.fest span{flex:1}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}
+.day{grid-template-columns:minmax(0,1fr)!important}
+.tramo input{width:auto}
+.bar{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+header{padding-top:max(14px,env(safe-area-inset-top))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(min-width:700px){.card{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.card .full{grid-column:1/-1}.day{grid-template-columns:120px minmax(0,1fr)!important}}
+@media(max-width:600px){#login{margin:8vh 12px}header h1{font-size:24px}main{padding:12px 10px 140px}section{padding:14px}.bar{justify-content:stretch}.bar button{flex:1}#msg{width:100%;text-align:center;font-size:14px}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -46,9 +67,9 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
 <form id="login">
   <h2>Entrar</h2>
   <p class="help">Escribe la contraseña del panel.</p>
-  <input type="password" id="pw" autocomplete="current-password" aria-label="Contraseña">
+  <label for="pw" class="sr">Contraseña</label><input type="password" id="pw" autocomplete="current-password" enterkeyhint="go">
   <button class="main" type="submit">Entrar</button>
-  <p id="loginMsg" class="err"></p>
+  <p id="loginMsg" class="err" role="alert"></p>
 </form>
 
 <main id="panel" hidden>
@@ -56,21 +77,21 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
     <h2>Avisos</h2>
     <p class="help">Se muestran en una franja de la pantalla, uno tras otro. Las fechas son opcionales: si las pones, el aviso solo sale esos días.</p>
     <div id="avisos"></div>
-    <button type="button" id="addAviso">Añadir aviso</button>
+    <button type="button" class="add" id="addAviso">+ Añadir aviso</button>
   </section>
 
   <section>
     <h2>Cambios de guardia</h2>
     <p class="help">Si un día la guardia la hace otra farmacia distinta a la del calendario oficial, indícalo aquí. Tiene prioridad sobre el calendario.</p>
     <div id="cambios"></div>
-    <button type="button" id="addCambio">Añadir cambio</button>
+    <button type="button" class="add" id="addCambio">+ Añadir cambio</button>
   </section>
 
   <section>
     <h2>Festivos</h2>
     <p class="help">Días en que la farmacia cierra aunque sea laborable. La pantalla pondrá "Cerrada".</p>
     <div id="festivos"></div>
-    <div class="row"><input type="date" id="nuevoFestivo" aria-label="Nuevo festivo"><button type="button" id="addFestivo">Añadir festivo</button></div>
+    <div class="addrow"><input type="date" id="nuevoFestivo" aria-label="Nuevo festivo"><button type="button" id="addFestivo">Añadir</button></div>
   </section>
 
   <section>
@@ -82,12 +103,12 @@ button.main{background:var(--g);color:#fff;font-size:18px;padding:10px 22px}
   <section>
     <h2>Teléfonos</h2>
     <p class="help">Fijo y móvil de cada farmacia. El móvil solo se muestra si activas la casilla.</p>
-    <label class="row"><input type="checkbox" id="mostrarMovil" style="min-height:auto;width:22px;height:22px"> Mostrar los móviles en la pantalla</label>
+    <label class="check"><input type="checkbox" id="mostrarMovil"> Mostrar los móviles en la pantalla</label>
     <div id="telefonos"></div>
   </section>
 </main>
 
-<div class="bar" id="bar" hidden><span id="msg"></span><button class="main" type="button" id="guardar">Guardar cambios</button></div>
+<div class="bar" id="bar" hidden><span id="msg" role="status" aria-live="polite"></span><button class="main" type="button" id="guardar">Guardar cambios</button></div>
 
 <script src="../base.js"></script>
 <script>
@@ -121,12 +142,14 @@ function pintar(){
   // Avisos
   const av=$("avisos");av.replaceChildren();
   C.avisos.forEach((a,i)=>{
-    const es=el("input",{type:"text",value:a.es||"",placeholder:"Texto en castellano"});es.oninput=()=>{a.es=es.value;marcar()};
-    const va=el("input",{type:"text",value:a.va||"",placeholder:"Text en valencià"});va.oninput=()=>{a.va=va.value;marcar()};
-    const d=el("input",{type:"date",value:a.desde||"",title:"Desde"});d.onchange=()=>{a.desde=d.value||undefined;marcar()};
-    const h=el("input",{type:"date",value:a.hasta||"",title:"Hasta"});h.onchange=()=>{a.hasta=h.value||undefined;marcar()};
-    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{C.avisos.splice(i,1);marcar();pintar()};
-    av.append(el("div",{className:"row"},es,va,el("span",{className:"lbl",textContent:"Desde"}),d,el("span",{className:"lbl",textContent:"hasta"}),h,b));
+    const lab=(t,inp,cls)=>el("label",{className:cls||""},t,inp);
+    const es=el("input",{type:"text",value:a.es||"",placeholder:"Ej.: Campaña de la gripe"});es.oninput=()=>{a.es=es.value;marcar()};
+    const va=el("input",{type:"text",value:a.va||"",placeholder:"Ex.: Campanya de la grip"});va.oninput=()=>{a.va=va.value;marcar()};
+    const d=el("input",{type:"date",value:a.desde||""});d.onchange=()=>{a.desde=d.value||undefined;marcar()};
+    const h=el("input",{type:"date",value:a.hasta||""});h.onchange=()=>{a.hasta=h.value||undefined;marcar()};
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar aviso"});b.onclick=()=>{C.avisos.splice(i,1);marcar();pintar()};
+    av.append(el("div",{className:"card"},lab("Castellano",es,"full"),lab("Valenciano",va,"full"),
+      el("div",{className:"fechas full"},lab("Desde (opcional)",d),lab("Hasta (opcional)",h)),el("div",{className:"acc full"},b)));
   });
   if(!C.avisos.length)av.append(el("p",{className:"help",textContent:"No hay avisos."}));
   // Cambios
@@ -136,17 +159,17 @@ function pintar(){
     const s=el("select");for(const x of NUMS)s.append(el("option",{value:x.n,textContent:`${x.nombre} (${x.pueblo})`,selected:x.n===C.cambios[f]}));
     d.onchange=()=>{const v=C.cambios[f];delete C.cambios[f];if(d.value)C.cambios[d.value]=v;marcar();pintar()};
     s.onchange=()=>{C.cambios[f]=s.value;marcar()};
-    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{delete C.cambios[f];marcar();pintar()};
-    cb.append(el("div",{className:"row"},d,s,b));
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar cambio"});b.onclick=()=>{delete C.cambios[f];marcar();pintar()};
+    cb.append(el("div",{className:"card"},el("label",{},"Día",d),el("label",{},"Farmacia de guardia",s),el("div",{className:"acc full"},b)));
   });
   if(!Object.keys(C.cambios).length)cb.append(el("p",{className:"help",textContent:"No hay cambios: se usa el calendario oficial."}));
   // Festivos
   const fe=$("festivos");fe.replaceChildren();
   const hoy=new Date();const hoyK=`${hoy.getFullYear()}-${String(hoy.getMonth()+1).padStart(2,"0")}-${String(hoy.getDate()).padStart(2,"0")}`;
   C.festivos.slice().sort().forEach(f=>{
-    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.onclick=()=>{C.festivos=C.festivos.filter(x=>x!==f);marcar();pintar()};
+    const b=el("button",{type:"button",className:"del",textContent:"Quitar"});b.setAttribute("aria-label","Quitar festivo "+f);b.onclick=()=>{C.festivos=C.festivos.filter(x=>x!==f);marcar();pintar()};
     const txt=new Date(f+"T12:00").toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-    fe.append(el("div",{className:"row",style:f<hoyK?"opacity:.55":""},el("span",{textContent:txt,style:"flex:1"}),b));
+    fe.append(el("div",{className:"fest",style:f<hoyK?"opacity:.55":""},el("span",{textContent:txt}),b));
   });
   // Horario
   const ho=$("horario");ho.replaceChildren();
@@ -154,8 +177,9 @@ function pintar(){
     const tr=C.horario[d]=C.horario[d]||[];const box=el("div",{className:"tramos"});
     tr.forEach((t,i)=>{
       const a=el("input",{type:"time",value:t[0]}),b=el("input",{type:"time",value:t[1]});
+      a.setAttribute("aria-label",DIAS[d]+" apertura");b.setAttribute("aria-label",DIAS[d]+" cierre");
       a.onchange=()=>{t[0]=a.value;marcar()};b.onchange=()=>{t[1]=b.value;marcar()};
-      const x=el("button",{type:"button",className:"del",textContent:"×",title:"Quitar tramo"});x.onclick=()=>{tr.splice(i,1);marcar();pintar()};
+      const x=el("button",{type:"button",className:"del",textContent:"×",title:"Quitar tramo"});x.setAttribute("aria-label","Quitar tramo de "+DIAS[d]);x.onclick=()=>{tr.splice(i,1);marcar();pintar()};
       box.append(el("span",{className:"tramo"},a,"–",b,x));
     });
     if(!tr.length)box.append(el("span",{className:"lbl",textContent:"Cerrado"}));
@@ -167,9 +191,9 @@ function pintar(){
   $("mostrarMovil").checked=C.mostrarMovil;
   const te=$("telefonos");te.replaceChildren();
   for(const f of NUMS){const t=C.telefonos[f.n];
-    const a=el("input",{type:"tel",value:t.fijo||"",placeholder:"Fijo"});a.oninput=()=>{t.fijo=a.value;marcar()};
-    const m=el("input",{type:"tel",value:t.movil||"",placeholder:"Móvil"});m.oninput=()=>{t.movil=m.value;marcar()};
-    te.append(el("div",{className:"tel"},el("b",{textContent:`${f.nombre} · ${f.pueblo}`}),a,m));
+    const a=el("input",{type:"tel",value:t.fijo||"",inputMode:"tel"});a.oninput=()=>{t.fijo=a.value;marcar()};
+    const m=el("input",{type:"tel",value:t.movil||"",inputMode:"tel"});m.oninput=()=>{t.movil=m.value;marcar()};
+    te.append(el("div",{className:"card"},el("b",{className:"full",textContent:`${f.nombre} · ${f.pueblo}`}),el("label",{},"Fijo",a),el("label",{},"Móvil",m)));
   }
 }
 
