@@ -69,7 +69,8 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 :root.noche{color-scheme:dark}:root.noche body{filter:brightness(.72)}:root.noche .status.on{background:#007a3c}
 @media(max-width:700px){.stwrap{grid-template-columns:minmax(0,1fr)}}
-.fs{font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
+.fs.oculto{opacity:0;pointer-events:none}
+.fs{transition:opacity .4s;font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.card .cross{display:none}.card .tel{grid-row:auto;text-align:left}}
 </style>
@@ -232,10 +233,11 @@ const cargarConfig=()=>fetch("/api/config",{cache:"no-store"}).then(r=>r.ok?r.js
   if(Array.isArray(c.avisos)){AVISOS=c.avisos;avisosPanel=true}
   CAMBIOS=c.cambios&&typeof c.cambios==="object"?c.cambios:{};
   MOSTRAR_MOVIL=!!c.mostrarMovil;
+  if(c.recargar){if(window.__rec&&window.__rec!==c.recargar){location.reload();return}window.__rec=c.recargar}
   for(const [n,l] of Object.entries(NUM)){const f=FARMACIAS[l],tl=c.telefonos&&c.telefonos[n];if(!f)continue;
     f.tel=tl&&tl.fijo?tl.fijo:(BASE.FARMACIAS[l]||{}).tel||"";f.movil=tl&&tl.movil?tl.movil:""}
   render()}).catch(()=>{});
-cargarConfig().then(cargarAvisos);setInterval(cargarConfig,5*60000);setInterval(cargarAvisos,15*60000);
+cargarConfig().then(cargarAvisos);setInterval(cargarConfig,60000);setInterval(cargarAvisos,15*60000);
 setInterval(render,30000);
 setInterval(cambiarIdioma,CAMBIO_IDIOMA*1000);
 addEventListener("hashchange",()=>{leerHash();render()});
@@ -247,6 +249,9 @@ fsBtn.addEventListener("click",()=>{
   try{const p=fsEl()?(document.exitFullscreen||document.webkitExitFullscreen).call(document)
     :(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}
 });
+/* En la tablet el botón se esconde solo; aparece al tocar la pantalla */
+let fsT;const fsVer=()=>{fsBtn.classList.remove("oculto");clearTimeout(fsT);fsT=setTimeout(()=>fsBtn.classList.add("oculto"),6000)};
+fsVer();document.addEventListener("pointerdown",fsVer);
 document.addEventListener("fullscreenchange",fsTxt);document.addEventListener("webkitfullscreenchange",fsTxt);
 /* Recarga la página una vez al día (de madrugada) para coger cambios nuevos */
 setTimeout(()=>location.reload(),(()=>{const n=new Date(),r=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,4,0);return r-n})());

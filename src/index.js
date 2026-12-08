@@ -44,6 +44,7 @@ function limpiar(c) {
   for (const [n, t] of Object.entries(c.telefonos && typeof c.telefonos === "object" ? c.telefonos : {}).slice(0, 50))
     if (/^\d{4,8}$/.test(n)) out.telefonos[n] = { fijo: txt(t?.fijo, 20), movil: txt(t?.movil, 20) };
   out.mostrarMovil = !!c.mostrarMovil;
+  if (Number.isFinite(c.recargar)) out.recargar = c.recargar;
   out.actualizado = new Date().toISOString();
   return out;
 }
