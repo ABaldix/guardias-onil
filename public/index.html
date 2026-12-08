@@ -57,6 +57,18 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2
 footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify-content:space-between;gap:1em;flex-wrap:wrap;border-top:1px solid var(--line)}
 .sample{background:#ffd84a;color:#2a2200;padding:.1em .6em;border-radius:6px;font-weight:600}
 .demo{background:#ffd84a;color:#2a2200;text-align:center;font-weight:600;padding:.3em}
+.pill{align-self:flex-start;display:inline-flex;align-items:center;gap:.5em;border-radius:999px;padding:.25em .9em;font-weight:600;font-size:1.05em}
+.pill i{width:.7em;height:.7em;border-radius:50%;background:currentColor;display:inline-block}
+.pill.ab{background:#e3f7ea;color:#006b33}.pill.ce{background:light-dark(#fbe7e5,#3a1a17);color:light-dark(#a3271b,#ffb3a8)}.pill.gu{background:rgba(255,255,255,.22);color:#fff}
+.stwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center}
+.qr{background:#fff;border-radius:14px;padding:.6vw;text-align:center;color:#0b1a13;width:clamp(150px,15vw,300px)}
+.qr svg{display:block;width:100%;height:auto}.qr small{display:block;font-weight:600;font-size:.8em;line-height:1.2;margin-top:.3em}
+.aviso{margin:0 2.2vw 1vw;background:light-dark(#0b1a13,#eef6f1);color:light-dark(#fff,#0b1a13);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
+.aviso[hidden]{display:none}.aviso svg{width:1.2em;height:1.2em;flex:none;color:var(--g)}
+.fade{animation:fade .6s ease}@keyframes fade{from{opacity:.15}}
+@media(prefers-reduced-motion:reduce){.fade{animation:none}}
+:root.noche{color-scheme:dark}:root.noche body{filter:brightness(.72)}:root.noche .status.on{background:#007a3c}
+@media(max-width:700px){.stwrap{grid-template-columns:minmax(0,1fr)}}
 .fs{font:inherit;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:.2em .8em;min-height:36px;cursor:pointer}
 @media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.days{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media(max-width:520px){.card{grid-template-columns:minmax(0,1fr)}.card .cross{display:none}.card .tel{grid-row:auto;text-align:left}}
@@ -67,29 +79,39 @@ footer{padding:.5em 2.2vw;font-size:.75em;color:var(--mute);display:flex;justify
 <div class="demo" id="demo" hidden></div>
 <header>
   <svg class="cross" style="color:#fff"><use href="#cx"/></svg>
-  <h1>Farmacias de guardia · Onil</h1>
+  <h1 id="titulo">Farmacias de guardia · Onil</h1>
   <div class="clock"><b id="hora">--:--</b><span id="fecha"></span></div>
 </header>
 <main>
   <section id="estado" class="status off" aria-live="polite"></section>
   <section class="list"><h3 id="tituloHoy">De guardia hoy</h3><div id="hoy"></div></section>
 </main>
-<section class="week"><h3>Próximos días</h3><div class="days" id="semana"></div></section>
+<div class="aviso" id="aviso" hidden></div>
+<section class="week"><h3 id="tituloSemana">Próximos días</h3><div class="days" id="semana"></div></section>
 <footer>
-  <span>Turnos oficiales del Colegio de Farmacéuticos de Alicante (2026 y 2027). Onil<span id="zona"></span></span>
+  <span id="fuente"></span>
   <span id="nota"></span>
   <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
 </footer>
+<script src="qrcode.js"></script>
 <script>
 {
 /* ===== CONFIGURACIÓN =====
-   Datos oficiales: Colegio Oficial de Farmacéuticos de Alicante,
+   Turnos: Colegio Oficial de Farmacéuticos de Alicante,
    https://www.cofalicante.com/ficheros/farmaciasguardia/guardias2026.xlsx y guardias2027.xlsx
    (zona 44 Onil en 2026; zona 69 Onil + Castalla en 2027). Turno de 9:00 a 9:00.
-   Nombres comerciales y teléfonos: Google Maps (diciembre 2026). */
+   Nombres comerciales, teléfonos y horario: Google Maps (diciembre 2026). */
 const MI_FARMACIA = "a";
 const CAMBIO_TURNO = "09:00";
-const LOCALIDAD = "Onil";
+/* Horario normal de la farmacia. 0 = domingo, 1 = lunes ... 6 = sábado */
+const HORARIO = {1:[["09:00","14:00"],["17:00","20:00"]],2:[["09:00","14:00"],["17:00","20:00"]],3:[["09:00","14:00"],["17:00","20:00"]],
+  4:[["09:00","14:00"],["17:00","20:00"]],5:[["09:00","14:00"],["17:00","20:00"]],6:[["09:00","13:30"]],0:[]};
+/* Días que la farmacia cierra aunque sea laborable (festivos). Formato "AAAA-MM-DD". */
+const FESTIVOS = [];
+/* Modo noche: pantalla más oscura entre estas horas */
+const NOCHE = ["21:00","08:00"];
+/* Segundos que se muestra cada idioma */
+const CAMBIO_IDIOMA = 10;
 const FARMACIAS = {
   a:{nombre:"Farmacia Mónica Vicent", dir:"C/ Alcoy, 1", pueblo:"Onil", tel:"965 56 50 97"},
   b:{nombre:"Farmàcia de Dalt", dir:"Av. Constitución, 17-21", pueblo:"Onil", tel:"965 56 40 59"},
@@ -106,65 +128,115 @@ const CALENDARIO = {
 };
 /* ========================= */
 
+const T={
+ es:{titulo:"Farmacias de guardia · Onil",hoyG:"De guardia hoy",semana:"Próximos días",si:"Hoy estamos de guardia",no:"Hoy no estamos de guardia",
+  sin:"Consulte la farmacia de guardia",sinTxt:"No hay turnos cargados para esta fecha. Información en cofalicante.com o en el 112.",
+  servicio:h=>`Servicio de guardia hasta mañana a las ${h}.`,es:"La farmacia de guardia es",prox:"Nuestra próxima guardia:",
+  esta:"Esta farmacia",hasta:h=>`hasta mañana ${h}`,qr:"Escanee para ir",tel:"Tel.",
+  abierta:h=>`Abierta ahora · hasta las ${h}`,guardia:h=>`Servicio de guardia hasta las ${h}`,
+  cerrada:(d,h)=>`Cerrada · abre ${d} a las ${h}`,hoy:"hoy",manana:"mañana",el:d=>`el ${d}`,
+  nota:h=>`Turno de ${h} a ${h} del día siguiente · Urgencias: 112`,
+  fuente:y=>"Turnos oficiales del Colegio de Farmacéuticos de Alicante."+(y>=2027?" Onil y Castalla comparten turno desde 2027.":""),
+  demo:d=>"Vista de prueba: "+d,loc:"es-ES"},
+ va:{titulo:"Farmàcies de guàrdia · Onil",hoyG:"De guàrdia hui",semana:"Pròxims dies",si:"Hui estem de guàrdia",no:"Hui no estem de guàrdia",
+  sin:"Consulte la farmàcia de guàrdia",sinTxt:"No hi ha torns carregats per a esta data. Informació a cofalicante.com o al 112.",
+  servicio:h=>`Servei de guàrdia fins demà a les ${h}.`,es:"La farmàcia de guàrdia és",prox:"La nostra pròxima guàrdia:",
+  esta:"Esta farmàcia",hasta:h=>`fins demà ${h}`,qr:"Escanegeu per a anar-hi",tel:"Tel.",
+  abierta:h=>`Oberta ara · fins a les ${h}`,guardia:h=>`Servei de guàrdia fins a les ${h}`,
+  cerrada:(d,h)=>`Tancada · obri ${d} a les ${h}`,hoy:"hui",manana:"demà",el:d=>`el ${d}`,
+  nota:h=>`Torn de ${h} a ${h} de l'endemà · Urgències: 112`,
+  fuente:y=>"Torns oficials del Col·legi de Farmacèutics d'Alacant."+(y>=2027?" Onil i Castalla compartixen torn des de 2027.":""),
+  demo:d=>"Vista de prova: "+d,loc:"ca-ES"}
+};
 const pad=n=>String(n).padStart(2,"0");
 const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const min=h=>{const [a,b]=h.split(":").map(Number);return a*60+b};
+const hm=m=>`${Math.floor(m/60)}:${pad(m%60)}`;
 /* Nº de farmacia del colegio → letra de arriba */
 const NUM={"110394":"a","110027":"b","100797":"c","100809":"d","110707":"e","120061":"f","120319":"g"};
 let EXTRA=null; /* turnos.json, si existe en el servidor, manda sobre lo de arriba */
+let AVISOS=[];   /* avisos.json */
 const turnos=d=>{if(EXTRA&&EXTRA[key(d)])return EXTRA[key(d)];const c=CALENDARIO[d.getFullYear()];if(!c)return[];
   const i=Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,1))/864e5);return c[i]?[c[i]]:[]};
 const cruz=c=>`<svg class="cross" style="color:${c}"><use href="#cx"/></svg>`;
-const fmtLargo=new Intl.DateTimeFormat("es-ES",{weekday:"long",day:"numeric",month:"long"});
-const fmtCorto=new Intl.DateTimeFormat("es-ES",{weekday:"short",day:"numeric"});
-const [ch,cm]=CAMBIO_TURNO.split(":").map(Number);
-const finTurno=`${pad(ch)}:${pad(cm)}`;
+const finTurno=CAMBIO_TURNO, cambio=min(CAMBIO_TURNO);
+const nowMin=d=>d.getHours()*60+d.getMinutes();
+function diaGuardia(now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());return nowMin(now)<cambio?addDays(d,-1):d}
+const tramos=d=>FESTIVOS.includes(key(d))?[]:(HORARIO[d.getDay()]||[]).map(([a,b])=>[min(a),min(b)]);
+function apertura(now){
+  const m=nowMin(now), hoyT=tramos(now), dentro=hoyT.find(([a,b])=>m>=a&&m<b);
+  if(dentro)return{abierta:true,hasta:dentro[1]};
+  for(let i=0;i<8;i++){const d=addDays(new Date(now.getFullYear(),now.getMonth(),now.getDate()),i);
+    const t=tramos(d).find(([a])=>i>0||a>m);if(t)return{abierta:false,dia:i,fecha:d,a:t[0]}}
+  return{abierta:false};
+}
+const mapsUrl=f=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(`${f.nombre}, ${f.dir}, ${f.pueblo}, Alicante`);
+function qrSvg(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return""}}
 
-function diaGuardia(now){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  return (now.getHours()*60+now.getMinutes()<ch*60+cm)?addDays(d,-1):d}
-
-let SIM=null;
-function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})$/.exec(location.hash);SIM=m?new Date(+m[1],m[2]-1,+m[3],12,0):null}
+let SIM=null,LANG="es",tick=0;
+function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2}))?$/.exec(location.hash);
+  SIM=m?new Date(+m[1],m[2]-1,+m[3],m[4]?+m[4]:12,m[5]?+m[5]:0):null}
 function render(){
-  const now=SIM||new Date();
-  const demo=document.getElementById("demo");demo.hidden=!SIM;
-  if(SIM)demo.textContent="Vista de prueba: así se verá el "+fmtLargo.format(SIM)+" a mediodía";
+  const now=SIM||new Date(), t=T[LANG];
+  const fL=new Intl.DateTimeFormat(t.loc,{weekday:"long",day:"numeric",month:"long"}), fC=new Intl.DateTimeFormat(t.loc,{weekday:"short",day:"numeric"});
+  const fH=new Intl.DateTimeFormat(t.loc,{weekday:"long",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+  const nm=nowMin(now), [n1,n2]=NOCHE.map(min);
+  document.documentElement.classList.toggle("noche",n1>n2?(nm>=n1||nm<n2):(nm>=n1&&nm<n2));
+  document.documentElement.lang=LANG==="va"?"ca":"es";
+  const demo=document.getElementById("demo");demo.hidden=!SIM;if(SIM)demo.textContent=t.demo(fH.format(SIM));
+  document.getElementById("titulo").textContent=t.titulo;
   document.getElementById("hora").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
-  document.getElementById("fecha").textContent=fmtLargo.format(now);
-  const dg=diaGuardia(now), hoy=turnos(dg), yo=FARMACIAS[MI_FARMACIA];
-  const estoy=hoy.includes(MI_FARMACIA);
+  document.getElementById("fecha").textContent=fL.format(now);
+  const dg=diaGuardia(now), hoy=turnos(dg), yo=FARMACIAS[MI_FARMACIA], estoy=hoy.includes(MI_FARMACIA);
+  const ap=apertura(now);
+  let pill;
+  if(ap.abierta)pill=`<span class="pill ab"><i></i>${esc(t.abierta(hm(ap.hasta)))}</span>`;
+  else if(estoy)pill=`<span class="pill gu"><i></i>${esc(t.guardia(finTurno))}</span>`;
+  else if(ap.fecha){const d=ap.dia===0?t.hoy:ap.dia===1?t.manana:t.el(new Intl.DateTimeFormat(t.loc,{weekday:"long"}).format(ap.fecha));
+    pill=`<span class="pill ce"><i></i>${esc(t.cerrada(d,hm(ap.a)))}</span>`}else pill="";
   const st=document.getElementById("estado");
   st.className="status "+(estoy?"on":"off");
   if(estoy){
-    st.innerHTML=`${cruz("#fff")}<h2>Hoy estamos de guardia</h2>
-      <p class="name">${esc(yo.nombre)}</p><p>${esc(yo.dir)}, ${esc(yo.pueblo)}. Servicio de guardia hasta mañana a las ${finTurno}.</p>`;
+    st.innerHTML=`${pill}${cruz("#fff")}<h2>${esc(t.si)}</h2>
+      <p class="name">${esc(yo.nombre)}</p><p>${esc(yo.dir)}, ${esc(yo.pueblo)}. ${esc(t.servicio(finTurno))}</p>`;
   }else if(!hoy.length){
-    st.innerHTML=`${cruz("var(--line)")}<h2>Consulte la farmacia de guardia</h2><p>No hay turnos cargados para esta fecha. Información en cofalicante.com o en el 112.</p>`;
+    st.innerHTML=`${pill}${cruz("var(--line)")}<h2>${esc(t.sin)}</h2><p>${esc(t.sinTxt)}</p>`;
   }else{
     const otra=FARMACIAS[hoy[0]];
-    let prox="";for(let i=1;i<=60;i++){if(turnos(addDays(dg,i)).includes(MI_FARMACIA)){prox=fmtLargo.format(addDays(dg,i));break}}
-    st.innerHTML=`${cruz("var(--line)")}<h2>Hoy no estamos de guardia</h2>
-      <p>La farmacia de guardia es <b>${esc(otra.nombre)}</b>, ${esc(otra.dir)} (${esc(otra.pueblo)})${otra.tel?". Tel. "+esc(otra.tel):""}</p>
-      ${prox?`<p class="name">Nuestra próxima guardia: ${esc(prox)}</p>`:""}`;
+    let prox="";for(let i=1;i<=60;i++){if(turnos(addDays(dg,i)).includes(MI_FARMACIA)){prox=fL.format(addDays(dg,i));break}}
+    st.innerHTML=`${pill}<div class="stwrap"><div>${cruz("var(--line)")}<h2>${esc(t.no)}</h2>
+      <p>${esc(t.es)} <b>${esc(otra.nombre)}</b>, ${esc(otra.dir)} (${esc(otra.pueblo)})${otra.tel?". "+t.tel+" "+esc(otra.tel):""}</p>
+      ${prox?`<p class="name">${esc(t.prox)} ${esc(prox)}</p>`:""}</div>
+      <div class="qr">${qrSvg(mapsUrl(otra))}<small>${esc(t.qr)}</small></div></div>`;
   }
-  document.getElementById("tituloHoy").textContent=`De guardia hoy`;
+  document.getElementById("tituloHoy").textContent=t.hoyG;
+  document.getElementById("tituloSemana").textContent=t.semana;
   document.getElementById("hoy").innerHTML=hoy.map(id=>{const f=FARMACIAS[id];if(!f)return"";
     return `<div class="card${id===MI_FARMACIA?" mine":""}">${cruz("var(--g)")}
-      <strong>${esc(f.nombre)}${id===MI_FARMACIA?'<span class="tag">Esta farmacia</span>':""}</strong>
-      <div class="tel">${f.tel?esc(f.tel):"24 h"}<small>hasta mañana ${finTurno}</small></div>
+      <strong>${esc(f.nombre)}${id===MI_FARMACIA?`<span class="tag">${esc(t.esta)}</span>`:""}</strong>
+      <div class="tel">${f.tel?esc(f.tel):"24 h"}<small>${esc(t.hasta(finTurno))}</small></div>
       <div class="addr">${esc(f.dir)} · ${esc(f.pueblo)}</div></div>`}).join("");
-  document.getElementById("semana").innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(dg,i+1),t=turnos(d);
-    return `<div class="day${t.includes(MI_FARMACIA)?" mine":""}"><b>${esc(fmtCorto.format(d))}</b>${t.map(id=>
+  document.getElementById("semana").innerHTML=Array.from({length:7},(_,i)=>{const d=addDays(dg,i+1),tt=turnos(d);
+    return `<div class="day${tt.includes(MI_FARMACIA)?" mine":""}"><b>${esc(fC.format(d))}</b>${tt.map(id=>
       `<span class="${id===MI_FARMACIA?"me":""}">${esc(FARMACIAS[id]?.nombre.replace(/^Farm[aà]cia /,"")||id)}</span>`).join("")}</div>`}).join("");
-  document.getElementById("nota").textContent=`Turno de ${finTurno} a ${finTurno} del día siguiente · Urgencias: 112`;
-  document.getElementById("zona").textContent=dg.getFullYear()>=2027?" y Castalla comparten turno desde 2027.":".";
+  document.getElementById("nota").textContent=t.nota(finTurno);
+  document.getElementById("fuente").textContent=t.fuente(dg.getFullYear());
+  const hoyK=key(now), av=AVISOS.filter(a=>(!a.desde||a.desde<=hoyK)&&(!a.hasta||a.hasta>=hoyK)&&(a[LANG]||a.es));
+  const box=document.getElementById("aviso");box.hidden=!av.length;
+  if(av.length){const a=av[Math.floor(tick/2)%av.length];box.innerHTML=`<svg><use href="#cx"/></svg><span></span>`;box.lastChild.textContent=a[LANG]||a.es}
 }
+function cambiarIdioma(){tick++;LANG=tick%2?"va":"es";render();
+  for(const id of ["estado","hoy","aviso","semana","titulo"]){const e=document.getElementById(id);e.classList.remove("fade");void e.offsetWidth;e.classList.add("fade")}}
 leerHash();render();
 fetch("turnos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.dias)return;
   for(const [n,f] of Object.entries(j.farmacias||{}))if(!NUM[n]){NUM[n]="n"+n;FARMACIAS["n"+n]={nombre:"Farmacia "+f.nombre,dir:f.dir,pueblo:f.pueblo,tel:""}}
   EXTRA={};for(const [k,v] of Object.entries(j.dias))EXTRA[k]=v.map(n=>NUM[n]);render()}).catch(()=>{});
+const cargarAvisos=()=>fetch("avisos.json",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(Array.isArray(j)){AVISOS=j;render()}}).catch(()=>{});
+cargarAvisos();setInterval(cargarAvisos,15*60000);
 setInterval(render,30000);
+setInterval(cambiarIdioma,CAMBIO_IDIOMA*1000);
 addEventListener("hashchange",()=>{leerHash();render()});
 const fsBtn=document.getElementById("fsBtn");
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -175,6 +247,8 @@ fsBtn.addEventListener("click",()=>{
     :(el.requestFullscreen||el.webkitRequestFullscreen).call(el);if(p&&p.catch)p.catch(()=>{})}catch(e){}
 });
 document.addEventListener("fullscreenchange",fsTxt);document.addEventListener("webkitfullscreenchange",fsTxt);
+/* Recarga la página una vez al día (de madrugada) para coger cambios nuevos */
+setTimeout(()=>location.reload(),(()=>{const n=new Date(),r=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1,4,0);return r-n})());
 }
 </script>
 </body>
