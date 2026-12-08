@@ -50,15 +50,6 @@ function limpiar(c) {
   return out;
 }
 
-// Versión de la pantalla publicada ahora mismo (la saca de public/index.html)
-async function versionActual(env, req) {
-  try {
-    const r = await env.ASSETS.fetch(new Request(new URL("/index.html", req.url)));
-    const m = /const VERSION\s*=\s*"([^"]+)"/.exec(await r.text());
-    return m ? m[1] : null;
-  } catch { return null; }
-}
-
 // Tiempo actual en Onil (Open-Meteo, sin clave). Se guarda 15 minutos en caché.
 async function tiempo(ctx) {
   const url = "https://api.open-meteo.com/v1/forecast?latitude=38.6289&longitude=-0.6736&current=temperature_2m,weather_code,is_day&timezone=Europe%2FMadrid";
@@ -102,34 +93,9 @@ export default {
       return json({ ok: true, config: cfg });
     }
     if (url.pathname === "/api/tiempo" && req.method === "GET") return tiempo(ctx);
-    // La tablet avisa de que sigue viva (solo pantallas grandes, ver index.html)
-    if (url.pathname === "/api/latido" && req.method === "POST") {
-      let b = {};
-      try { b = JSON.parse((await req.text()).slice(0, 2000)); } catch {}
-      const id = /^[a-z0-9]{6,32}$/.test(b.id) ? b.id : null;
-      if (!id) return json({ ok: false }, 400);
-      const dato = { ts: Date.now(), version: txt(b.version, 40), pantalla: txt(b.pantalla, 40), tactil: !!b.tactil, app: !!b.app, ua: txt(req.headers.get("user-agent"), 200) };
-      await env.CONFIG.put("latido:" + id, JSON.stringify(dato), { expirationTtl: 60 * 60 * 24 * 14 });
-      return json({ ok: true });
-    }
     if (url.pathname === "/api/estado" && req.method === "GET") {
       if (!(await autorizado(req, env))) return json({ ok: false, error: "No autorizado" }, 401);
-      const lista = await env.CONFIG.list({ prefix: "latido:" });
-      const pantallas = [];
-      for (const k of lista.keys) {
-        const v = await env.CONFIG.get(k.name, "json");
-        if (v) pantallas.push({ id: k.name.slice(7), ...v });
-      }
-      pantallas.sort((a, b) => b.ts - a.ts);
-      return json({ ok: true, version: await versionActual(env, req), ahora: Date.now(), pantallas, hayAnterior: !!(await env.CONFIG.get("config:anterior")) });
-    }
-    // Olvidar una pantalla (o todas) del estado
-    if (url.pathname === "/api/latido" && req.method === "DELETE") {
-      if (!(await autorizado(req, env))) return json({ ok: false, error: "No autorizado" }, 401);
-      const id = url.searchParams.get("id");
-      const lista = await env.CONFIG.list({ prefix: "latido:" });
-      for (const k of lista.keys) if (!id || k.name === "latido:" + id) await env.CONFIG.delete(k.name);
-      return json({ ok: true });
+      return json({ ok: true, hayAnterior: !!(await env.CONFIG.get("config:anterior")) });
     }
     if (url.pathname === "/api/deshacer" && req.method === "POST") {
       if (!(await autorizado(req, env))) {
