@@ -107,7 +107,10 @@ const CAMBIO_TURNO = "09:00";
 const HORARIO = {1:[["09:00","14:00"],["17:00","20:00"]],2:[["09:00","14:00"],["17:00","20:00"]],3:[["09:00","14:00"],["17:00","20:00"]],
   4:[["09:00","14:00"],["17:00","20:00"]],5:[["09:00","14:00"],["17:00","20:00"]],6:[["09:00","13:30"]],0:[]};
 /* Días que la farmacia cierra aunque sea laborable (festivos). Formato "AAAA-MM-DD". */
-const FESTIVOS = [];
+const FESTIVOS = ["2026-12-08","2026-12-25",
+  /* 2027, del calendario de guardias Castalla-Onil */
+  "2027-01-01","2027-01-06","2027-03-19","2027-03-26","2027-03-29","2027-05-01",
+  "2027-10-09","2027-10-12","2027-11-01","2027-12-06","2027-12-08","2027-12-25"];
 /* Modo noche: pantalla más oscura entre estas horas */
 const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
