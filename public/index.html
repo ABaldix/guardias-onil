@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guardias Onil</title>
 <meta name="claude:search" content="Pantalla a pantalla completa para el escaparate de una farmacia que muestra qué farmacias están de guardia hoy y los próximos días. Indica en grande si la farmacia propia está de guardia o, si no, cuál es la de guardia, con dirección y teléfono. Estilo rótulo de cruz verde de farmacia, pensado para una televisión o monitor.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#00a651">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -300,7 +306,8 @@ fsBtn.addEventListener("click",()=>{
 });
 /* En la tablet el botón se esconde solo; aparece al tocar la pantalla */
 let fsT;const fsVer=()=>{fsBtn.classList.remove("oculto");clearTimeout(fsT);fsT=setTimeout(()=>fsBtn.classList.add("oculto"),6000)};
-fsVer();document.addEventListener("pointerdown",fsVer);
+const comoApp=matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches||navigator.standalone;
+if(comoApp)fsBtn.hidden=true;else{fsVer();document.addEventListener("pointerdown",fsVer)}
 document.addEventListener("fullscreenchange",fsTxt);document.addEventListener("webkitfullscreenchange",fsTxt);
 }
 </script>
