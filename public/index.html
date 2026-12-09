@@ -70,7 +70,7 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 .pill.ab{background:#e3f7ea;color:#006b33}.pill.ce{background:var(--ceb);color:var(--cec)}.pill.gu{background:rgba(255,255,255,.22);color:#fff}
 .stwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center}
 .qr{background:#fff;border-radius:14px;padding:.6vw;text-align:center;color:#0b1a13;width:clamp(150px,15vw,300px)}
-.qr svg{display:block;width:100%;height:auto}.qr small{display:block;font-weight:600;font-size:.8em;line-height:1.2;margin-top:.3em}
+.qr svg,.qr img{display:block;width:100%;height:auto;image-rendering:pixelated}.qr small{display:block;font-weight:600;font-size:.8em;line-height:1.2;margin-top:.3em}
 .aviso{background:var(--avb);color:var(--avc);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
 .aviso svg{width:1.2em;height:1.2em;flex:none;color:var(--g)}
 .banda{display:flex;gap:1vw;margin:0 2.2vw 1vw;align-items:stretch}
@@ -89,7 +89,8 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 
 /* Pantalla (tablet/TV): alturas fijas para que nada se mueva aunque cambie el texto o el idioma */
 @media(min-width:900px){
-  html{overflow:hidden;background:var(--bg)}
+  html{overflow:hidden;background:var(--bg);scrollbar-width:none}
+  ::-webkit-scrollbar{display:none}
   body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;overflow:hidden;transition:transform 2s ease}
   header{flex-wrap:nowrap}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .clock{min-width:14em;white-space:nowrap}
@@ -150,7 +151,7 @@ const CAMBIO_TURNO = "09:00";
 const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
-const VERSION = "2026-12-09b";
+const VERSION = "2026-12-09c";
 /* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
 const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
 let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
@@ -206,7 +207,8 @@ function apertura(now){
   return{abierta:false};
 }
 const mapsUrl=f=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(`${f.nombre}, ${f.dir}, ${f.pueblo}, Alicante`);
-function qrSvg(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return""}}
+/* El QR va como imagen (GIF): el modo oscuro del navegador de la tablet no le cambia los colores */
+function qrSvg(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return `<img alt="" width="1" height="1" src="${q.createDataURL(8,2)}">`}catch(e){return""}}
 
 let SIM=null,LANG="es",tick=0;
 function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2}))?$/.exec(location.hash);
@@ -219,7 +221,7 @@ function encajar(el,caja,max){
   const cabe=f=>{el.style.fontSize=f+"px";return caja.scrollHeight<=caja.clientHeight+1&&el.scrollWidth<=el.clientWidth+1};
   if(cabe(hi))return;
   for(let k=0;k<9;k++){const m=(lo+hi)/2;if(cabe(m))lo=m;else hi=m}
-  el.style.fontSize=lo+"px"}
+  el.style.fontSize=(lo*.95)+"px"}
 function ajustarEstado(){const st=document.getElementById("estado"),hoy=document.getElementById("hoy");
   encajar(st,st,Math.min(innerWidth*.026,36));
   encajar(hoy,hoy.parentNode,Math.min(innerWidth*.02,28))}
@@ -272,7 +274,7 @@ function render(){
   document.getElementById("e112").textContent=t.urg;
   const box=document.getElementById("aviso");box.hidden=!av.length;box.parentNode.classList.toggle("solo",!av.length);
   if(av.length){const a=av[Math.floor(tick/2)%av.length];box.innerHTML=`<svg><use href="#cx"/></svg><span></span>`;box.lastChild.textContent=a[LANG]||a.es}
-  ajustarEstado();
+  ajustarEstado();setTimeout(ajustarEstado,500);
 }
 function cambiarIdioma(){tick++;LANG=tick%2?"va":"es";render();
   for(const id of ["estado","hoy","aviso","e112","semana","titulo"]){const e=document.getElementById(id);e.classList.remove("fade");void e.offsetWidth;e.classList.add("fade")}}
