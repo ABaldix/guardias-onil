@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Pantalla a pantalla completa para el escaparate de una farmacia que muestra qué farmacias están de guardia hoy y los próximos días. Indica en grande si la farmacia propia está de guardia o, si no, cuál es la de guardia, con dirección y teléfono. Estilo rótulo de cruz verde de farmacia, pensado para una televisión o monitor.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#00a651">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,8 +20,9 @@
    PICTURE: gran panel de estado con la cruz encendida (de guardia) o apagada (no).
    COLOUR and TYPE: verde farmacia #00a651 dominante, noche #0b1a13, acento blanco; Barlow Condensed + Barlow.
    LAYOUT: cabecera con fecha y hora; estado propio a la izquierda, guardias de hoy a la derecha; franja de próximos días abajo. */
-:root{color-scheme:light dark;--bg:light-dark(#f3f7f4,#08140e);--panel:light-dark(#ffffff,#10241a);--ink:light-dark(#0b1a13,#eef6f1);--mute:light-dark(#4b6356,#9db8a9);--g:#00a651;--gd:#007a3c;--line:light-dark(#d5e3da,#1f3a2c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--g:#00a651;--gd:#007a3c;--bg:#f3f7f4;--panel:#ffffff;--ink:#0b1a13;--mute:#4b6356;--line:#d5e3da;--daym:#e4f6ec;--me:#007a3c;--ceb:#fbe7e5;--cec:#a3271b;--avb:#0b1a13;--avc:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#08140e;--panel:#10241a;--ink:#eef6f1;--mute:#9db8a9;--line:#1f3a2c;--daym:#0f3322;--me:#6be3a0;--ceb:#3a1a17;--cec:#ffb3a8;--avb:#eef6f1;--avc:#0b1a13}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark;--bg:#08140e;--panel:#10241a;--ink:#eef6f1;--mute:#9db8a9;--line:#1f3a2c;--daym:#0f3322;--me:#6be3a0;--ceb:#3a1a17;--cec:#ffb3a8;--avb:#eef6f1;--avc:#0b1a13}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 calc(clamp(16px,1.35vw,26px) * var(--esc,1))/1.35 Barlow,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
@@ -56,28 +58,26 @@ main{flex:1;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:2
 .week h3{font-size:clamp(20px,1.7vw,34px);margin-bottom:.4em}
 .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.6vw}
 .day{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:.6em .7em;font-size:.85em}
-.day.mine{border-color:var(--g);background:light-dark(#e4f6ec,#0f3322)}
+.day.mine{border-color:var(--g);background:var(--daym)}
 .day b{display:block;font-family:"Barlow Condensed",sans-serif;font-size:1.3em;text-transform:capitalize}
 .day span{display:block;line-height:1.25;margin-top:.2em}
-.day span.me{color:var(--gd);font-weight:600}
-:root[data-theme=dark] .day span.me{color:#6be3a0}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .day span.me{color:#6be3a0}}
+.day span.me{color:var(--me);font-weight:600}
 footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 .sample{background:#ffd84a;color:#2a2200;padding:.1em .6em;border-radius:6px;font-weight:600}
 .demo{position:fixed;top:0;left:0;right:0;z-index:5;opacity:.92;background:#ffd84a;color:#2a2200;text-align:center;font-weight:600;padding:.3em}
 .pill{align-self:flex-start;display:inline-flex;align-items:center;gap:.5em;border-radius:999px;padding:.25em .9em;font-weight:600;font-size:1.05em}
 .pill i{width:.7em;height:.7em;border-radius:50%;background:currentColor;display:inline-block}
-.pill.ab{background:#e3f7ea;color:#006b33}.pill.ce{background:light-dark(#fbe7e5,#3a1a17);color:light-dark(#a3271b,#ffb3a8)}.pill.gu{background:rgba(255,255,255,.22);color:#fff}
+.pill.ab{background:#e3f7ea;color:#006b33}.pill.ce{background:var(--ceb);color:var(--cec)}.pill.gu{background:rgba(255,255,255,.22);color:#fff}
 .stwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2vw;align-items:center}
 .qr{background:#fff;border-radius:14px;padding:.6vw;text-align:center;color:#0b1a13;width:clamp(150px,15vw,300px)}
 .qr svg{display:block;width:100%;height:auto}.qr small{display:block;font-weight:600;font-size:.8em;line-height:1.2;margin-top:.3em}
-.aviso{background:light-dark(#0b1a13,#eef6f1);color:light-dark(#fff,#0b1a13);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
+.aviso{background:var(--avb);color:var(--avc);border-radius:12px;padding:.6em 1.2em;font-size:1.25em;font-weight:600;display:flex;gap:.8em;align-items:center}
 .aviso svg{width:1.2em;height:1.2em;flex:none;color:var(--g)}
 .banda{display:flex;gap:1vw;margin:0 2.2vw 1vw;align-items:stretch}
 .banda .aviso{margin:0;flex:1}.banda .aviso[hidden]{display:none}
 .e112{background:#c8102e;color:#fff;border-radius:12px;padding:.5em 1.2em;display:flex;align-items:center;gap:.6em;font-weight:600;font-size:1.25em;flex:none}
 .e112 b{font:700 1.6em/1 "Barlow Condensed",sans-serif}
-.banda:has(.aviso[hidden]) .e112{flex:1}
+.banda.solo .e112{flex:1}
 .fade{animation:fade .6s ease}@keyframes fade{from{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}}
 :root.noche{color-scheme:dark}:root.noche body{filter:brightness(.72)}:root.noche .status.on{background:#007a3c}
@@ -90,26 +90,30 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
 /* Pantalla (tablet/TV): alturas fijas para que nada se mueva aunque cambie el texto o el idioma */
 @media(min-width:900px){
   html{overflow:hidden;background:var(--bg)}
-  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100vh;height:100dvh;overflow:hidden;transition:transform 2s ease}
+  body{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;overflow:hidden;transition:transform 2s ease}
   header{flex-wrap:nowrap}header h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .clock{min-width:14em;white-space:nowrap}
   main{min-height:0}
-  .status{min-height:0;container-type:size;justify-content:flex-start}
-  .status h2{font-size:min(calc(4.6vw * var(--esc,1)),13cqh,96px)}
-  .status p{font-size:min(calc(1.3em * var(--esc,1)),6.5cqh)}
+  /* El tamaño del recuadro grande lo ajusta ajustarEstado() (sin container queries: navegadores de tablet antiguos) */
+  .status{min-height:0;justify-content:flex-start;gap:.5em;padding:1.1em 1.3em;font-size:20px}
+  .status>:first-child{margin-top:auto}.status>:last-child{margin-bottom:auto}
+  .status .pill{font-size:.85em}
+  .status h2{font-size:2.6em}
+  .status p{font-size:1em}
+  .status .cross{width:3.4em}
   .stwrap .cross{display:none}
-  .stwrap h2{font-size:min(calc(4vw * var(--esc,1)),11cqh,90px);margin-bottom:.25em}
-  .stwrap p{font-size:min(calc(1.15em * var(--esc,1)),5.2cqh);margin-top:.35em}
-  .status .cross{width:min(11vw,22cqh)}
+  .stwrap h2{font-size:2.2em;margin-bottom:.25em}
+  .stwrap p{font-size:.9em;margin-top:.35em}
+  .qr{width:8.5em;padding:.3em}
   .stwrap{min-height:0}
-  .qr{width:min(15vw,42cqh)}
   .list{min-height:0;overflow:hidden}
   .banda{height:3.4em}
   .banda .aviso{overflow:hidden}
   .banda .aviso span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
   .e112{white-space:nowrap}
-  .day{height:4.6em;overflow:hidden}
-  .day span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .day{height:5.4em;overflow:hidden;padding:.45em .7em}
+  .day b{line-height:1.1}
+  .day span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
 }
 </style>
 </head>
@@ -126,7 +130,7 @@ footer{position:fixed;right:1vw;bottom:1vw;z-index:4}
   <section id="estado" class="status off" aria-live="polite"></section>
   <section class="list"><h3 id="tituloHoy">De guardia hoy</h3><div id="hoy"></div></section>
 </main>
-<div class="banda"><div class="e112"><b>112</b><span id="e112">Urgencias sanitarias</span></div><div class="aviso" id="aviso" hidden></div></div>
+<div class="banda solo"><div class="e112"><b>112</b><span id="e112">Urgencias sanitarias</span></div><div class="aviso" id="aviso" hidden></div></div>
 <section class="week"><h3 id="tituloSemana">Próximos días</h3><div class="days" id="semana"></div></section>
 <footer>
   <button class="fs" id="fsBtn" type="button">Pantalla completa</button>
@@ -146,7 +150,7 @@ const CAMBIO_TURNO = "09:00";
 const NOCHE = ["21:00","08:00"];
 /* Segundos que se muestra cada idioma */
 const CAMBIO_IDIOMA = 10;
-const VERSION = "2026-12-09a";
+const VERSION = "2026-12-09b";
 /* Farmacias, horario y festivos: en base.js (y en el panel /admin) */
 const FARMACIAS = JSON.parse(JSON.stringify(BASE.FARMACIAS));
 let HORARIO = BASE.HORARIO, FESTIVOS = BASE.FESTIVOS, CAMBIOS = {}, MOSTRAR_MOVIL = false;
@@ -207,6 +211,20 @@ function qrSvg(text){try{const q=qrcode(0,"M");q.addData(text);q.make();return q
 let SIM=null,LANG="es",tick=0;
 function leerHash(){const m=/^#dia-(\d{4})-(\d{2})-(\d{2})(?:-(\d{2})(\d{2}))?$/.exec(location.hash);
   SIM=m?new Date(+m[1],m[2]-1,+m[3],m[4]?+m[4]:12,m[5]?+m[5]:0):null}
+/* Letra del recuadro grande y de la tarjeta de hoy: la mayor que cabe en su caja (en cualquier pantalla y navegador) */
+function encajar(el,caja,max){
+  if(innerWidth<900){el.style.fontSize="";return}
+  const e=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--esc"))||1;
+  let lo=10,hi=max*e;
+  const cabe=f=>{el.style.fontSize=f+"px";return caja.scrollHeight<=caja.clientHeight+1&&el.scrollWidth<=el.clientWidth+1};
+  if(cabe(hi))return;
+  for(let k=0;k<9;k++){const m=(lo+hi)/2;if(cabe(m))lo=m;else hi=m}
+  el.style.fontSize=lo+"px"}
+function ajustarEstado(){const st=document.getElementById("estado"),hoy=document.getElementById("hoy");
+  encajar(st,st,Math.min(innerWidth*.026,36));
+  encajar(hoy,hoy.parentNode,Math.min(innerWidth*.02,28))}
+addEventListener("resize",()=>ajustarEstado());
+if(document.fonts)document.fonts.ready.then(()=>ajustarEstado());
 function render(){
   const now=SIM||new Date(), t=T[LANG];
   const fL=new Intl.DateTimeFormat(t.loc,{weekday:"long",day:"numeric",month:"long"}), fC=new Intl.DateTimeFormat(t.loc,{weekday:"short",day:"numeric"});
@@ -252,8 +270,9 @@ function render(){
       `<span class="${id===MI_FARMACIA?"me":""}">${esc(FARMACIAS[id]?.nombre.replace(/^Farm[aà]cia /,"")||id)}</span>`).join("")}</div>`}).join("");
   const hoyK=key(now), av=AVISOS.filter(a=>(!a.desde||a.desde<=hoyK)&&(!a.hasta||a.hasta>=hoyK)&&(a[LANG]||a.es));
   document.getElementById("e112").textContent=t.urg;
-  const box=document.getElementById("aviso");box.hidden=!av.length;
+  const box=document.getElementById("aviso");box.hidden=!av.length;box.parentNode.classList.toggle("solo",!av.length);
   if(av.length){const a=av[Math.floor(tick/2)%av.length];box.innerHTML=`<svg><use href="#cx"/></svg><span></span>`;box.lastChild.textContent=a[LANG]||a.es}
+  ajustarEstado();
 }
 function cambiarIdioma(){tick++;LANG=tick%2?"va":"es";render();
   for(const id of ["estado","hoy","aviso","e112","semana","titulo"]){const e=document.getElementById(id);e.classList.remove("fade");void e.offsetWidth;e.classList.add("fade")}}
