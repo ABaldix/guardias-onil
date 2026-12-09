@@ -12,7 +12,7 @@ FESTIVOS: ["2026-12-08","2026-12-25",
 /* Nº de farmacia del Colegio → letra */
 NUM: {"110394":"a","110027":"b","100797":"c","100809":"d","110707":"e","120061":"f","120319":"g"},
 FARMACIAS: {
-  a:{nombre:"Farmacia Mónica Vicent", dir:"C/ Alcoy, 1", pueblo:"Onil", tel:"965 56 50 97"},
+  a:{nombre:"Farmacia Mónica Vicent Martí", dir:"C/ Alcoy, 1", pueblo:"Onil", tel:"965 56 50 97"},
   b:{nombre:"Farmàcia de Dalt", dir:"Av. Constitución, 17-21", pueblo:"Onil", tel:"965 56 40 59"},
   c:{nombre:"Farmacia La Paz", dir:"Avda. de la Paz, 36", pueblo:"Onil", tel:"965 56 40 94"},
   d:{nombre:"Farmacia Francisca Miralles", dir:"Av. de Onil, 58-60", pueblo:"Castalla", tel:"966 28 42 48"},

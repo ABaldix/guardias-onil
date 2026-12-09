@@ -1,6 +1,6 @@
 # Farmacias de guardia · Onil
 
-Pantalla a pantalla completa para el escaparate de la Farmacia Mónica Vicent (Onil, Alicante).
+Pantalla a pantalla completa para el escaparate de la Farmacia Mónica Vicent Martí (Onil, Alicante).
 Muestra qué farmacia está de guardia hoy, si es esta, y los próximos 7 días.
 
 - `public/index.html`: la página. Lleva los turnos de 2026 y 2027 dentro, así que funciona sola.
